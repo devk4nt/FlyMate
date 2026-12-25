@@ -57,3 +57,6 @@ GoogleService-Info.plist
 *.jks
 *.keystore
 /ios/Flutter/Kakao.xcconfig
+# 저장소 루트의 *.xcconfig 규칙에서 제외한다. 비밀 값이 없고 iOS 빌드에 필요하다
+!/ios/Flutter/Debug.xcconfig
+!/ios/Flutter/Release.xcconfig
