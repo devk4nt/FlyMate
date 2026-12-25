@@ -75,3 +75,10 @@ jobs:
           flutter test integration_test -d "$device" --dart-define-from-file=config/ci.json
       # 시뮬레이터가 아닌 실기기용 릴리스 컴파일
       - run: flutter build ios --release --no-codesign --dart-define-from-file=config/ci.json
+      - name: Print build settings on failure
+        if: failure()
+        working-directory: flutter_app/ios
+        run: |
+          head -50 Flutter/*.xcconfig
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug -showBuildSettings 2>&1 \
+            | grep -E "FLUTTER|KAKAO|BUNDLE_IDENTIFIER|error|warning" | sort -u | head -60
