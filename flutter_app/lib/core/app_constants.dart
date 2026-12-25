@@ -26,6 +26,8 @@ abstract final class AppConstants {
 
   static const supportEmail = 'flymate.team.contact@gmail.com';
   static const maxBugReportLength = 2000;
+  static const appStoreId = '6801114073';
+  static const maxUserNameLength = 30;
 
   static const maxStudyMembers = 8;
   static const maxOwnedStudies = 3;
@@ -46,8 +48,9 @@ abstract final class AppConstants {
 }
 
 abstract final class PracticeMirrorConstants {
-  /// 미소로 판정하는 최소 강도 (0~1)
-  static const smileThreshold = 0.3;
+  /// 미소로 판정하는 최소 강도 (0~1).
+  /// ML Kit의 미소 확률 기준이며, iOS 네이티브 앱의 ARKit 입꼬리 수치(0.3)와는 척도가 다르다.
+  static const smileThreshold = 0.5;
 
   /// 미소 샘플 최소 간격
   static const sampleInterval = Duration(milliseconds: 100);
@@ -66,6 +69,7 @@ abstract final class PracticeMirrorConstants {
 /// 저장소 키. 기존 iOS 앱의 UserDefaults 키와 같아야 업데이트한 사용자의 설정이 유지된다.
 abstract final class PreferenceKeys {
   static const hasCompletedOnboarding = 'hasCompletedOnboarding';
+  static const hasAgreedToTerms = 'hasAgreedToTerms';
   static const hasPromptedNameSetup = 'hasPromptedNameSetup';
   static const completedReportCount = 'practiceMirror.completedReportCount';
   static const reminderEnabled = 'practiceMirror.reminderEnabled';

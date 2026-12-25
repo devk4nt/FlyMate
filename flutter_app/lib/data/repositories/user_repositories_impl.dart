@@ -81,9 +81,10 @@ class UserRepositoryImpl implements UserRepository {
 
   @override
   Future<Set<String>> fetchVerifiedUserIds() => guarded(
-    () async => (await _client.rpc<List<dynamic>>(
-      'get_verified_user_ids',
-    )).cast<String>().toSet(),
+    () async =>
+        (await _client.rpc<List<dynamic>>('get_verified_user_ids'))
+            .cast<String>()
+            .toSet(),
   );
 }
 

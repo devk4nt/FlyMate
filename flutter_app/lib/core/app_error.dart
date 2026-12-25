@@ -17,8 +17,9 @@ sealed class AppError extends Equatable implements Exception {
     final AppError e => e,
     SocketException() => const NetworkError.noConnection(),
     TimeoutException() => const NetworkError.timeout(),
-    _ when '$error'.contains('SocketException') ||
-        '$error'.contains('Failed host lookup') =>
+    _
+        when '$error'.contains('SocketException') ||
+            '$error'.contains('Failed host lookup') =>
       const NetworkError.noConnection(),
     _ => UnexpectedError('$error'),
   };

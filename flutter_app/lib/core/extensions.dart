@@ -44,9 +44,8 @@ extension DurationFormatting on Duration {
 }
 
 /// DB의 double 초를 [Duration]으로 변환한다.
-Duration durationFromSeconds(num seconds) => Duration(
-  microseconds: (seconds * Duration.microsecondsPerSecond).round(),
-);
+Duration durationFromSeconds(num seconds) =>
+    Duration(microseconds: (seconds * Duration.microsecondsPerSecond).round());
 
 extension StringValidation on String {
   bool get isBlank => trim().isEmpty;

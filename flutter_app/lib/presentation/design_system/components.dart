@@ -920,3 +920,439 @@ class FMSectionHeader extends StatelessWidget {
     ),
   );
 }
+
+/// 아이콘·제목·값으로 이루어진 통계 카드
+class FMStatList extends StatelessWidget {
+  const FMStatList(this.rows, {super.key});
+
+  final List<(IconData, String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return FMCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final (index, (icon, title, value)) in rows.indexed) ...[
+            if (index > 0) const Divider(height: 1, indent: 72),
+            MergeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: FMSpacing.md,
+                  vertical: FMSpacing.xs,
+                ),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: CircleAvatar(
+                        radius: 20,
+                        backgroundColor: c.accent.withValues(alpha: 0.1),
+                        child: Icon(
+                          icon,
+                          size: FMSizing.iconMd,
+                          color: c.supportAccent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: FMSpacing.md),
+                    Expanded(child: Text(title, style: FMTypography.body)),
+                    Text(value, style: FMTypography.headline),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 시트·폼 상단의 아이콘 + 제목 + 설명
+class FMIntroHeader extends StatelessWidget {
+  const FMIntroHeader({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: FMSpacing.sm),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              gradient: FMColors.brandGradient,
+              borderRadius: BorderRadius.circular(FMRadius.lg),
+            ),
+            child: Icon(icon, size: 28, color: Colors.white),
+          ),
+          const SizedBox(width: FMSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: FMTypography.title),
+                const SizedBox(height: FMSpacing.xxs),
+                Text(
+                  description,
+                  style: FMTypography.callout.copyWith(
+                    color: context.colors.secondaryLabel,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 단계 번호가 붙은 폼 카드
+class FMFormCard extends StatelessWidget {
+  const FMFormCard({
+    super.key,
+    required this.title,
+    this.step,
+    required this.children,
+  });
+
+  final String title;
+  final String? step;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => FMCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(title, style: FMTypography.headline)),
+            if (step case final step?) FMTag(step),
+          ],
+        ),
+        for (final child in children)
+          Padding(
+            padding: const EdgeInsets.only(top: FMSpacing.md),
+            child: child,
+          ),
+      ],
+    ),
+  );
+}
+
+/// 스크롤되는 폼과 하단 고정 버튼으로 이루어진 화면
+class FMFormScaffold extends StatelessWidget {
+  const FMFormScaffold({
+    super.key,
+    required this.title,
+    required this.children,
+    required this.bottom,
+    this.actions,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final Widget bottom;
+  final List<Widget>? actions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title), actions: actions),
+    body: GestureDetector(
+      onTap: FocusScope.of(context).unfocus,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: FMSizing.formWidth),
+          child: ListView.separated(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(
+              FMSpacing.md,
+              FMSpacing.xs,
+              FMSpacing.md,
+              FMSpacing.xxl,
+            ),
+            itemCount: children.length,
+            separatorBuilder: (_, _) => const SizedBox(height: FMSpacing.md),
+            itemBuilder: (_, index) => children[index],
+          ),
+        ),
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
+      minimum: const EdgeInsets.all(FMSpacing.md),
+      child: Padding(
+        // Scaffold는 bottomNavigationBar를 키보드 위로 올려주지 않는다
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Center(heightFactor: 1, child: bottom),
+      ),
+    ),
+  );
+}
+
+/// 인라인 오류 카드
+class FMErrorCard extends StatelessWidget {
+  const FMErrorCard(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      label: '오류: $message',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(FMSpacing.md),
+        decoration: BoxDecoration(
+          color: c.destructiveSurface,
+          border: Border.all(color: c.destructiveBorder),
+          borderRadius: BorderRadius.circular(FMRadius.md),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.error, color: c.destructive),
+            const SizedBox(width: FMSpacing.sm),
+            Expanded(child: Text(message, style: FMTypography.callout)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 영상 피드 셀
+class FMFeedCell extends StatelessWidget {
+  const FMFeedCell({
+    super.key,
+    required this.authorName,
+    required this.authorId,
+    required this.timeText,
+    required this.thumbnailUrl,
+    required this.durationText,
+    required this.title,
+    required this.feedbackCount,
+    required this.onTap,
+  });
+
+  final String authorName;
+  final String authorId;
+  final String timeText;
+  final String? thumbnailUrl;
+  final String durationText;
+  final String title;
+  final int feedbackCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final meta = FMTypography.caption.copyWith(color: c.secondaryLabel);
+    return Semantics(
+      button: true,
+      label:
+          '$authorName, $title, 길이 $durationText, 피드백 $feedbackCount개, $timeText',
+      hint: '영상을 재생하고 피드백을 남기려면 이중 탭하세요',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: FMCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(FMSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                FMProfileImage(url: null, name: authorName),
+                const SizedBox(width: FMSpacing.xs),
+                Flexible(
+                  child: Text(
+                    authorName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: FMTypography.authorName,
+                  ),
+                ),
+                FMVerifiedBadge(userId: authorId),
+                const Spacer(),
+                Text(timeText, style: meta),
+              ],
+            ),
+            const SizedBox(height: FMSpacing.sm),
+            FMThumbnail(url: thumbnailUrl, duration: durationText),
+            const SizedBox(height: FMSpacing.sm),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: FMTypography.headline.copyWith(color: c.brandTitle),
+            ),
+            const SizedBox(height: FMSpacing.xxs),
+            Row(
+              children: [
+                Icon(
+                  Icons.chat_bubble,
+                  size: FMSizing.iconXs,
+                  color: c.supportAccent,
+                ),
+                const SizedBox(width: FMSpacing.xxs),
+                Text('피드백 $feedbackCount개', style: meta),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 인원 수를 고르는 증감 버튼
+class FMStepper extends StatelessWidget {
+  const FMStepper({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    this.description,
+  });
+
+  final String title;
+  final String? description;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: FMTypography.headline),
+            if (description case final description?)
+              Text(
+                description,
+                style: FMTypography.caption.copyWith(
+                  color: context.colors.secondaryLabel,
+                ),
+              ),
+          ],
+        ),
+      ),
+      IconButton.filledTonal(
+        tooltip: '$title 줄이기',
+        onPressed: value > min ? () => onChanged(value - 1) : null,
+        icon: const Icon(Icons.remove),
+      ),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 48),
+        child: Semantics(
+          liveRegion: true,
+          label: '$title $value명',
+          excludeSemantics: true,
+          child: Text(
+            '$value명',
+            textAlign: TextAlign.center,
+            style: FMTypography.headline,
+          ),
+        ),
+      ),
+      IconButton.filledTonal(
+        tooltip: '$title 늘리기',
+        onPressed: value < max ? () => onChanged(value + 1) : null,
+        icon: const Icon(Icons.add),
+      ),
+    ],
+  );
+}
+
+/// 영상과 피드백을 함께 표현하는 브랜드 심볼
+class FMPracticeSymbol extends StatelessWidget {
+  const FMPracticeSymbol({
+    super.key,
+    this.size = 44,
+    this.showsEncouragement = true,
+  });
+
+  final double size;
+  final bool showsEncouragement;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.translate(
+              offset: Offset(-size * 0.05, -size * 0.04),
+              child: Container(
+                width: size * 0.72,
+                height: size * 0.56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(color: c.brandTitle, width: 2),
+                  borderRadius: BorderRadius.circular(size * 0.2),
+                ),
+                child: Container(
+                  width: size * 0.2,
+                  height: size * 0.2,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.supportAccent, width: 2),
+                  ),
+                ),
+              ),
+            ),
+            Transform.translate(
+              offset: Offset(size * 0.28, size * 0.25),
+              child: Icon(
+                Icons.chat_bubble,
+                size: size * 0.34,
+                color: c.supportAccent,
+              ),
+            ),
+            if (showsEncouragement)
+              Transform.translate(
+                offset: Offset(size * 0.31, -size * 0.28),
+                child: Container(
+                  width: size * 0.3,
+                  height: size * 0.3,
+                  decoration: const BoxDecoration(
+                    color: FMColors.coral,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check,
+                    size: size * 0.2,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

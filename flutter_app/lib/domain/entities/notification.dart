@@ -51,7 +51,7 @@ class AppNotification extends Equatable {
   final bool isRead;
   final DateTime createdAt;
 
-  AppNotification asRead({bool isRead = true}) => AppNotification(
+  AppNotification copyWith({bool? isRead}) => AppNotification(
     id: id,
     recipientId: recipientId,
     type: type,
@@ -63,7 +63,7 @@ class AppNotification extends Equatable {
     quickFeedbackRequestId: quickFeedbackRequestId,
     recruitPostId: recruitPostId,
     studyId: studyId,
-    isRead: isRead,
+    isRead: isRead ?? this.isRead,
     createdAt: createdAt,
   );
 

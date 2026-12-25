@@ -52,14 +52,12 @@ final class PaginatedState<T> extends Equatable {
   });
 
   /// 첫 페이지 결과로 새 상태를 만든다.
-  factory PaginatedState.first(
-    List<T> items,
-    DateTime Function(T) createdAt,
-  ) => PaginatedState<T>(
-    items: items,
-    cursor: items.isEmpty ? null : createdAt(items.last),
-    hasMore: items.length >= AppConstants.defaultPageSize,
-  );
+  factory PaginatedState.first(List<T> items, DateTime Function(T) createdAt) =>
+      PaginatedState<T>(
+        items: items,
+        cursor: items.isEmpty ? null : createdAt(items.last),
+        hasMore: items.length >= AppConstants.defaultPageSize,
+      );
 
   final List<T> items;
   final DateTime? cursor;

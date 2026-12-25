@@ -10,7 +10,10 @@ typedef ProgressCallback = void Function(double progress);
 abstract interface class AuthRepository {
   /// 로컬 세션이 있으면 사용자를, 없으면 null을 반환한다.
   Future<User?> currentUser();
-  Future<User> signInWithApple({required String idToken, required String nonce});
+  Future<User> signInWithApple({
+    required String idToken,
+    required String nonce,
+  });
   Future<User> signInWithKakao(String accessToken);
 
   /// 스토어 심사용 데모 계정 전용 (일반 UI에는 노출되지 않음)
@@ -81,7 +84,10 @@ abstract interface class VideoRepository {
   Future<List<Video>> fetchVideos(String studyId, {DateTime? cursor});
 
   /// 여러 스터디의 영상을 최신순으로 통합 조회한다.
-  Future<List<Video>> fetchFeedVideos(List<String> studyIds, {DateTime? cursor});
+  Future<List<Video>> fetchFeedVideos(
+    List<String> studyIds, {
+    DateTime? cursor,
+  });
 
   /// 내가 아직 피드백하지 않은 스터디원 영상을 오래된 순으로 조회한다.
   Future<List<Video>> fetchPendingFeedbackVideos(
