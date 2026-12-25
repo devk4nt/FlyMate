@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { create } from "https://deno.land/x/djwt@v3.0.2/mod.ts";
+import { bothCases, removeFiles, removeFolder } from "../_shared/storage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -129,20 +130,28 @@ serve(async (req) => {
       );
     }
 
-    // Storage 파일 정리 (영상, 썸네일, 프로필 이미지)
+    // Storage 파일 정리 (영상, 썸네일, 프로필 이미지, 빠른 피드백)
     const videoRows = (deletedVideos ?? []) as { study_id: string; video_id: string }[];
-    if (videoRows.length > 0) {
-      await supabaseAdmin.storage
-        .from("videos")
-        .remove(videoRows.map((r) => `${r.study_id}/${r.video_id}.mp4`));
-      await supabaseAdmin.storage
-        .from("thumbnails")
-        .remove(videoRows.map((r) => `${r.study_id}/${r.video_id}.jpg`));
+    await removeFiles(
+      supabaseAdmin,
+      "videos",
+      videoRows.flatMap((r) => bothCases((c) => `${c(r.study_id)}/${c(r.video_id)}.mp4`))
+    );
+    await removeFiles(
+      supabaseAdmin,
+      "thumbnails",
+      videoRows.flatMap((r) => bothCases((c) => `${c(r.study_id)}/${c(r.video_id)}.jpg`))
+    );
+    await removeFiles(supabaseAdmin, "profile-images", bothCases((c) => `${c(user.id)}.jpg`));
+
+    // 빠른 피드백 파일: quick/{userID}/{requestID}.mp4|.jpg
+    // DB row는 CASCADE로 삭제되지만 파일은 남는다. 요청 생성에 실패해 row가 없는
+    // 업로드까지 정리되도록 DB가 아닌 폴더 목록을 기준으로 삭제한다.
+    for (const bucket of ["videos", "thumbnails"]) {
+      for (const folder of bothCases((c) => `quick/${c(user.id)}`)) {
+        await removeFolder(supabaseAdmin, bucket, folder);
+      }
     }
-    // iOS가 대문자 UUID 경로로 업로드하므로 두 케이스 모두 제거
-    await supabaseAdmin.storage
-      .from("profile-images")
-      .remove([`${user.id}.jpg`, `${user.id.toUpperCase()}.jpg`]);
 
     // Auth 사용자 삭제 (users, study_members, notifications는 CASCADE 삭제)
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
