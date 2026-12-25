@@ -5,7 +5,7 @@ import '../../domain/entities/user.dart';
 
 /// 로그인한 사용자. MaterialApp 위에 두어 모든 라우트에서 읽을 수 있다.
 class SessionCubit extends Cubit<User?> {
-  SessionCubit() : super(null);
+  SessionCubit([super.initialState]);
 
   void update(User? user) => emit(user);
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:async/async.dart' show StreamGroup;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -38,9 +40,31 @@ class NoopPushService implements PushService {
 }
 
 class FirebasePushService implements PushService {
-  FirebasePushService(this._messaging);
+  FirebasePushService(this._messaging, this._local);
 
   final FirebaseMessaging _messaging;
+  final LocalNotifications _local;
+
+  /// 앱을 보고 있을 때도 배너를 띄운다. Android는 FCM이 직접 표시하지 않아 로컬 알림으로 대신한다.
+  Future<void> enableForegroundPresentation() async {
+    await _messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    FirebaseMessaging.onMessage.listen((message) {
+      if (message.notification case final notification?) {
+        unawaited(
+          _local.showPush(
+            title: notification.title ?? 'FlyMate',
+            body: notification.body ?? '',
+            data: message.data,
+          ),
+        );
+      }
+    });
+  }
 
   @override
   Future<bool> requestPermission() async {
@@ -74,11 +98,13 @@ class FirebasePushService implements PushService {
   Stream<String> get tokenRefreshes => _messaging.onTokenRefresh;
 
   @override
-  Stream<Map<String, dynamic>> get taps async* {
-    final initial = await _messaging.getInitialMessage();
-    if (initial != null) yield initial.data;
-    yield* FirebaseMessaging.onMessageOpenedApp.map((m) => m.data);
-  }
+  Stream<Map<String, dynamic>> get taps => StreamGroup.merge([
+    Stream.fromFuture(_messaging.getInitialMessage())
+        .where((message) => message != null)
+        .map((message) => message!.data),
+    FirebaseMessaging.onMessageOpenedApp.map((message) => message.data),
+    _local.taps,
+  ]);
 }
 
 /// 로컬 알림: Android 포그라운드 푸시 표시와 '1일 1미소' 예약 알림.
@@ -127,10 +153,53 @@ class LocalNotifications {
           requestSoundPermission: false,
         ),
       ),
+      onDidReceiveNotificationResponse: _onTapped,
     );
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch case NotificationAppLaunchDetails(
+      didNotificationLaunchApp: true,
+      :final notificationResponse?,
+    )) {
+      _onTapped(notificationResponse);
+    }
     await _android?.createNotificationChannel(_pushChannel);
     await _android?.createNotificationChannel(_smileChannel);
   }
+
+  // 구독 전에 도착한 탭(앱을 실행시킨 알림)은 구독할 때까지 보관된다
+  final _taps = StreamController<Map<String, dynamic>>();
+
+  /// 앱이 직접 표시한 푸시를 탭했을 때의 data 페이로드
+  Stream<Map<String, dynamic>> get taps => _taps.stream;
+
+  void _onTapped(NotificationResponse response) {
+    // 미소 연습 알림에는 페이로드가 없다 — 앱만 연다
+    if (response.payload case final payload? when payload.isNotEmpty) {
+      _taps.add(jsonDecode(payload) as Map<String, dynamic>);
+    }
+  }
+
+  Future<void> showPush({
+    required String title,
+    required String body,
+    required Map<String, dynamic> data,
+  }) => _plugin.show(
+    // 미소 연습 알림 ID(0~6)와 겹치지 않게 한다
+    id: DateTime.now().millisecondsSinceEpoch.remainder(1 << 30) + 100,
+    title: title,
+    body: body,
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        _pushChannel.id,
+        _pushChannel.name,
+        channelDescription: _pushChannel.description,
+        importance: Importance.high,
+        priority: Priority.high,
+        styleInformation: BigTextStyleInformation(body),
+      ),
+    ),
+    payload: jsonEncode(data),
+  );
 
   Future<bool> requestPermission() async {
     if (_android case final android?) {

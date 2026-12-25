@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# 환경별 설정과 자격 증명
+/config/*.json
+!/config/example.json
+google-services.json
+GoogleService-Info.plist
+/android/key.properties
+*.jks
+*.keystore
+/ios/Flutter/Kakao.xcconfig

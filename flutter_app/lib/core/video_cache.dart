@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -41,10 +42,10 @@ class VideoCache {
       return Future.value(remote);
     }
     final key = cacheKey(remote);
-    return _inFlight[key] ??= _resolve(
-      remote,
-      key,
-    ).whenComplete(() => _inFlight.remove(key));
+    return _inFlight[key] ??= _resolve(remote, key).whenComplete(() {
+      // remove가 돌려주는 Future는 자기 자신이라, 반환하면 영원히 끝나지 않는다
+      unawaited(_inFlight.remove(key));
+    });
   }
 
   Future<Uri> _resolve(Uri remote, String key) async {
