@@ -50,6 +50,7 @@ app.*.map.json
 # 환경별 설정과 자격 증명
 /config/*.json
 !/config/example.json
+!/config/ci.json
 google-services.json
 GoogleService-Info.plist
 /android/key.properties

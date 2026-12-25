@@ -1,0 +1,5 @@
+{
+  "SUPABASE_URL": "https://ci.example.com",
+  "SUPABASE_ANON_KEY": "ci",
+  "KAKAO_APP_KEY": "ci"
+}
