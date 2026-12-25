@@ -2,7 +2,7 @@ name: Flutter
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths: ["flutter_app/**", ".github/workflows/flutter.yml"]
   pull_request:
     paths: ["flutter_app/**", ".github/workflows/flutter.yml"]
