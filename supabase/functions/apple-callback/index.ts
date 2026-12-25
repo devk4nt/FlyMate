@@ -23,7 +23,7 @@ serve(async (req) => {
   }
 
   return new Response(null, {
-    status: 303,
+    status: 307, // sign_in_with_apple 예제 서버와 같은 방식
     headers: {
       Location:
         `intent://callback?${params}#Intent;package=${ANDROID_PACKAGE};scheme=signinwithapple;end`,
