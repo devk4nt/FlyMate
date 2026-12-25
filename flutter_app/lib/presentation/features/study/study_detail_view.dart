@@ -285,14 +285,14 @@ class _StudyHeader extends StatelessWidget {
     if (!bloc.isClosed) bloc.add(const StudyDetailRefreshed());
   }
 
-  static Future<void> _showSheet(BuildContext context, Widget sheet) =>
-      showFMSheet<void>(
-        context,
-        builder: (_) => BlocProvider.value(
-          value: context.read<StudyDetailBloc>(),
-          child: sheet,
-        ),
-      );
+  static Future<void> _showSheet(BuildContext context, Widget sheet) {
+    final bloc = context.read<StudyDetailBloc>()
+      ..add(const StudyEditorOpened());
+    return showFMSheet<void>(
+      context,
+      builder: (_) => BlocProvider.value(value: bloc, child: sheet),
+    );
+  }
 }
 
 class _NoticeBanner extends StatelessWidget {

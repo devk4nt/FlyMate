@@ -27,6 +27,11 @@ final class MoreVideosRequested extends StudyDetailEvent {
   const MoreVideosRequested();
 }
 
+/// 편집 시트를 새로 연다. 이전 저장 실패 메시지를 지운다.
+final class StudyEditorOpened extends StudyDetailEvent {
+  const StudyEditorOpened();
+}
+
 /// 공지 저장. null이면 공지를 내린다.
 final class NoticeSaved extends StudyDetailEvent {
   const NoticeSaved(this.notice);
@@ -101,6 +106,9 @@ class StudyDetailBloc extends Bloc<StudyDetailEvent, StudyDetailState> {
       event.done?.complete();
     });
     on<MoreVideosRequested>(_onMoreRequested);
+    on<StudyEditorOpened>(
+      (_, emit) => emit(state.copyWith(saving: const Idle())),
+    );
     on<NoticeSaved>(_onNoticeSaved);
     on<DeadlinesSaved>(_onDeadlinesSaved);
   }
