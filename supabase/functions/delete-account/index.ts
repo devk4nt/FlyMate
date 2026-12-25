@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { create } from "https://deno.land/x/djwt@v3.0.2/mod.ts";
 
 const corsHeaders = {
@@ -67,6 +67,43 @@ async function revokeAppleTokens(authorizationCode: string): Promise<void> {
   }
 }
 
+// Storage remove/list API의 요청당 최대 항목 수
+const STORAGE_BATCH_SIZE = 1000;
+
+// Storage 키는 대소문자를 구분한다. Postgres는 소문자 UUID를 반환하지만
+// iOS(Swift UUID 문자열 보간)는 대문자로 업로드하므로 두 케이스를 모두 만든다.
+function bothCases(path: (transform: (id: string) => string) => string): string[] {
+  return [path((id) => id.toLowerCase()), path((id) => id.toUpperCase())];
+}
+
+// 파일 정리 실패가 탈퇴 자체를 막지 않도록 best-effort — 에러는 로그로 남긴다.
+// 존재하지 않는 경로는 Storage API가 에러 없이 무시한다.
+async function removeFiles(admin: SupabaseClient, bucket: string, paths: string[]): Promise<void> {
+  for (let i = 0; i < paths.length; i += STORAGE_BATCH_SIZE) {
+    const batch = paths.slice(i, i + STORAGE_BATCH_SIZE);
+    const { error } = await admin.storage.from(bucket).remove(batch);
+    if (error) {
+      console.error(`Storage remove failed (${bucket}, ${batch.length} paths):`, error.message);
+    }
+  }
+}
+
+// 폴더 안의 모든 파일 경로를 조회한다 (조회 실패 시 그때까지 찾은 경로만 반환).
+async function listFiles(admin: SupabaseClient, bucket: string, folder: string): Promise<string[]> {
+  const paths: string[] = [];
+  while (true) {
+    const { data, error } = await admin.storage
+      .from(bucket)
+      .list(folder, { limit: STORAGE_BATCH_SIZE, offset: paths.length });
+    if (error) {
+      console.error(`Storage list failed (${bucket}):`, error.message);
+      return paths;
+    }
+    if (data.length === 0) return paths;
+    paths.push(...data.map((file) => `${folder}/${file.name}`));
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -129,20 +166,28 @@ serve(async (req) => {
       );
     }
 
-    // Storage 파일 정리 (영상, 썸네일, 프로필 이미지)
+    // Storage 파일 정리 (영상, 썸네일, 프로필 이미지, 빠른 피드백)
     const videoRows = (deletedVideos ?? []) as { study_id: string; video_id: string }[];
-    if (videoRows.length > 0) {
-      await supabaseAdmin.storage
-        .from("videos")
-        .remove(videoRows.map((r) => `${r.study_id}/${r.video_id}.mp4`));
-      await supabaseAdmin.storage
-        .from("thumbnails")
-        .remove(videoRows.map((r) => `${r.study_id}/${r.video_id}.jpg`));
+    await removeFiles(
+      supabaseAdmin,
+      "videos",
+      videoRows.flatMap((r) => bothCases((c) => `${c(r.study_id)}/${c(r.video_id)}.mp4`))
+    );
+    await removeFiles(
+      supabaseAdmin,
+      "thumbnails",
+      videoRows.flatMap((r) => bothCases((c) => `${c(r.study_id)}/${c(r.video_id)}.jpg`))
+    );
+    await removeFiles(supabaseAdmin, "profile-images", bothCases((c) => `${c(user.id)}.jpg`));
+
+    // 빠른 피드백 파일: quick/{userID}/{requestID}.mp4|.jpg
+    // DB row는 CASCADE로 삭제되지만 파일은 남는다. 요청 생성에 실패해 row가 없는
+    // 업로드까지 정리되도록 DB가 아닌 폴더 목록을 기준으로 삭제한다.
+    for (const bucket of ["videos", "thumbnails"]) {
+      for (const folder of bothCases((c) => `quick/${c(user.id)}`)) {
+        await removeFiles(supabaseAdmin, bucket, await listFiles(supabaseAdmin, bucket, folder));
+      }
     }
-    // iOS가 대문자 UUID 경로로 업로드하므로 두 케이스 모두 제거
-    await supabaseAdmin.storage
-      .from("profile-images")
-      .remove([`${user.id}.jpg`, `${user.id.toUpperCase()}.jpg`]);
 
     // Auth 사용자 삭제 (users, study_members, notifications는 CASCADE 삭제)
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
