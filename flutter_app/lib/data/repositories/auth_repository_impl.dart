@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,7 +92,12 @@ class AuthRepositoryImpl implements AuthRepository {
       guarded(() async {
         await _client.functions.invoke(
           'delete-account',
-          body: {'apple_authorization_code': ?appleAuthorizationCode},
+          body: {
+            'apple_authorization_code': ?appleAuthorizationCode,
+            // 웹 플로우 코드는 Services ID로 발급되어 서버가 다르게 교환해야 한다
+            if (appleAuthorizationCode != null && !Platform.isIOS)
+              'apple_web_flow': true,
+          },
         );
         // 서버에서 계정이 이미 사라졌으므로 로컬 세션만 정리한다
         await _client.auth.signOut(scope: SignOutScope.local);

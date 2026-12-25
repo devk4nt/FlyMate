@@ -9,12 +9,14 @@ const corsHeaders = {
 
 // Sign in with Apple 토큰 revoke (App Store 심사 요구사항 — 계정 삭제 시 필수)
 // 필요한 secrets: APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY(.p8 내용), APPLE_CLIENT_ID(번들 ID)
-async function revokeAppleTokens(authorizationCode: string): Promise<void> {
+// Android(웹 로그인)는 추가로 APPLE_SERVICE_ID, APPLE_REDIRECT_URI — 코드가 Services ID로 발급되기 때문
+async function revokeAppleTokens(authorizationCode: string, isWebFlow: boolean): Promise<void> {
   const teamID = Deno.env.get("APPLE_TEAM_ID");
   const keyID = Deno.env.get("APPLE_KEY_ID");
   const privateKeyPem = Deno.env.get("APPLE_PRIVATE_KEY");
-  const clientID = Deno.env.get("APPLE_CLIENT_ID");
-  if (!teamID || !keyID || !privateKeyPem || !clientID) {
+  const clientID = Deno.env.get(isWebFlow ? "APPLE_SERVICE_ID" : "APPLE_CLIENT_ID");
+  const redirectURI = isWebFlow ? Deno.env.get("APPLE_REDIRECT_URI") : undefined;
+  if (!teamID || !keyID || !privateKeyPem || !clientID || (isWebFlow && !redirectURI)) {
     throw new Error("Apple revoke secrets not configured");
   }
 
@@ -45,6 +47,7 @@ async function revokeAppleTokens(authorizationCode: string): Promise<void> {
       client_secret: clientSecret,
       code: authorizationCode,
       grant_type: "authorization_code",
+      ...(redirectURI ? { redirect_uri: redirectURI } : {}),
     }),
   });
   if (!tokenRes.ok) {
@@ -94,15 +97,17 @@ serve(async (req) => {
 
     // Apple 계정: 클라이언트가 재인증으로 받아온 authorization code로 토큰 revoke
     let appleAuthorizationCode: string | null = null;
+    let isAppleWebFlow = false;
     try {
       const body = await req.json();
       appleAuthorizationCode = body?.apple_authorization_code ?? null;
+      isAppleWebFlow = body?.apple_web_flow === true;
     } catch {
       // body 없음 (카카오 계정 등) — 무시
     }
     if (appleAuthorizationCode) {
       try {
-        await revokeAppleTokens(appleAuthorizationCode);
+        await revokeAppleTokens(appleAuthorizationCode, isAppleWebFlow);
       } catch (e) {
         // ponytail: revoke 실패(코드 만료 등)가 탈퇴 자체를 막지 않도록 best-effort
         console.error("Apple token revoke failed:", (e as Error).message);
