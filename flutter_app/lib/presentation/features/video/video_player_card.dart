@@ -1,9 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Feedback;
 import 'package:video_player/video_player.dart';
 
 import '../../../core/extensions.dart';
 import '../../../core/video_cache.dart';
+import '../../../domain/entities/feedback.dart';
 import '../../common/secure_screen.dart';
 import '../../design_system/design_system.dart';
 import 'video_session.dart';
@@ -103,11 +104,16 @@ class _VideoPlayerCardState extends State<VideoPlayerCard> {
   }
 }
 
-/// 재생 위치 슬라이더와 시간 표시
+/// 재생 위치 슬라이더와 시간 표시. [feedbacks]의 시점을 점으로 찍는다.
 class VideoSeekBar extends StatelessWidget {
-  const VideoSeekBar({super.key, required this.session});
+  const VideoSeekBar({
+    super.key,
+    required this.session,
+    this.feedbacks = const [],
+  });
 
   final VideoSession session;
+  final List<Feedback> feedbacks;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +134,14 @@ class VideoSeekBar extends StatelessWidget {
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 3,
+                trackShape: _MarkedTrackShape([
+                  if (total > 0)
+                    for (final f in feedbacks)
+                      (
+                        at: (f.timestamp.inMilliseconds / total).clamp(0, 1),
+                        isDone: f.isAcknowledged,
+                      ),
+                ]),
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                 activeTrackColor: Colors.white,
@@ -152,5 +166,67 @@ class VideoSeekBar extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// 피드백 시점을 트랙 위에 찍는다. 아직 확인하지 않은 것은 크고 밝게 표시한다.
+class _MarkedTrackShape extends RoundedRectSliderTrackShape {
+  const _MarkedTrackShape(this.markers);
+
+  final List<({double at, bool isDone})> markers;
+
+  static const _outline = 2.0;
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 2,
+  }) {
+    super.paint(
+      context,
+      offset,
+      parentBox: parentBox,
+      sliderTheme: sliderTheme,
+      enableAnimation: enableAnimation,
+      textDirection: textDirection,
+      thumbCenter: thumbCenter,
+      secondaryOffset: secondaryOffset,
+      isDiscrete: isDiscrete,
+      isEnabled: isEnabled,
+      additionalActiveTrackHeight: additionalActiveTrackHeight,
+    );
+    final track = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    // 확인하지 않은 점이 겹친 점 위로 오도록 나중에 그린다
+    for (final isDone in [true, false]) {
+      for (final marker in markers.where((m) => m.isDone == isDone)) {
+        final center = Offset(
+          track.left + track.width * marker.at,
+          track.center.dy,
+        );
+        final radius = isDone ? 3.0 : 4.5;
+        context.canvas
+          ..drawCircle(center, radius + _outline, Paint()..color = Colors.black)
+          ..drawCircle(
+            center,
+            radius,
+            Paint()..color = isDone ? Colors.white60 : Colors.white,
+          );
+      }
+    }
   }
 }

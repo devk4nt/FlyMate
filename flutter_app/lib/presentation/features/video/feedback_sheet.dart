@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart' hide Feedback;
 
@@ -15,7 +17,10 @@ import '../../services/analytics.dart';
 import '../feedback/feedback_edit_sheet.dart';
 import '../report/report_sheet.dart';
 import '../settings/my_activity_sheet.dart';
+import 'feedback_cues.dart';
+import 'feedback_review_bar.dart';
 import 'video_detail_bloc.dart';
+import 'video_player_card.dart';
 import 'video_session.dart';
 
 /// 영상 위로 올라오는 피드백 시트. 바깥(영상)을 탭하면 닫힌다.
@@ -23,43 +28,38 @@ Future<void> showFeedbackSheet(
   BuildContext context, {
   required VideoDetailBloc bloc,
   required VideoSession session,
+  required FeedbackCues cues,
+  required ValueNotifier<double> height,
 }) {
   bloc.add(const FeedbackSheetOpened());
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    // 손잡이는 시트가 직접 그린다
+    showDragHandle: false,
     barrierColor: Colors.transparent,
     backgroundColor: Colors.transparent,
     builder: (_) => BlocProvider.value(
       value: bloc,
       child: TrackedScreen(
         name: Screens.videoFeedbackSheet,
-        child: DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.55,
-          minChildSize: 0.3,
-          maxChildSize: 0.95,
-          builder: (_, controller) => ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(FMRadius.sheet),
-            ),
-            // 토스트가 시트 뒤에 가려지지 않게 시트만의 메신저를 둔다
-            child: ScaffoldMessenger(
-              child: _FeedbackSheet(controller: controller, session: session),
-            ),
-          ),
-        ),
+        child: _FeedbackSheet(session: session, cues: cues, height: height),
       ),
     ),
   );
 }
 
 class _FeedbackSheet extends StatefulWidget {
-  const _FeedbackSheet({required this.controller, required this.session});
+  const _FeedbackSheet({
+    required this.session,
+    required this.cues,
+    required this.height,
+  });
 
-  final ScrollController controller;
   final VideoSession session;
+  final FeedbackCues cues;
+  final ValueNotifier<double> height;
 
   @override
   State<_FeedbackSheet> createState() => _FeedbackSheetState();
@@ -69,17 +69,47 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
   final _text = MentionTextController();
   final _focus = FocusNode();
   final _focusedRowKey = GlobalKey();
+  final _sheet = DraggableScrollableController();
+  var _showsPendingOnly = false;
+
+  static const _initialSize = 0.55;
+
+  /// 키보드가 올라와도 목록이 보이도록 입력하는 동안 넓힌다
+  static const _typingSize = 0.8;
 
   @override
   void initState() {
     super.initState();
+    _focus.addListener(_onFocusChanged);
+    _sheet.addListener(_reportHeight);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reportHeight());
     _scrollToFocused();
+  }
+
+  void _reportHeight() {
+    if (_sheet.isAttached) widget.height.value = _sheet.pixels;
+  }
+
+  void _onFocusChanged() {
+    // 입력하는 동안 재생 위치가 흘러 다른 시점에 달리지 않게 멈춘다
+    if (_focus.hasFocus) widget.session.pause();
+    if (!_sheet.isAttached) return;
+    final size = _focus.hasFocus ? _typingSize : _initialSize;
+    if (_focus.hasFocus && _sheet.size >= size) return;
+    unawaited(
+      _sheet.animateTo(
+        size,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      ),
+    );
   }
 
   @override
   void dispose() {
     _text.dispose();
     _focus.dispose();
+    _sheet.dispose();
     super.dispose();
   }
 
@@ -102,90 +132,181 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => MultiBlocListener(
-    listeners: [
-      BlocListener<VideoDetailBloc, VideoDetailState>(
-        listenWhen: (previous, current) =>
-            previous.replyTarget != current.replyTarget,
-        listener: (_, state) => _onReplyTargetChanged(state.replyTarget),
+  Widget build(BuildContext context) => DraggableScrollableSheet(
+    controller: _sheet,
+    expand: false,
+    initialChildSize: _initialSize,
+    minChildSize: 0.3,
+    maxChildSize: 0.95,
+    builder: (context, scroll) => ClipRRect(
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(FMRadius.sheet),
       ),
-      BlocListener<VideoDetailBloc, VideoDetailState>(
-        listenWhen: (previous, current) =>
-            previous.submission != current.submission &&
-            current.submission is Loaded<void>,
-        listener: (_, _) {
-          _text.clear();
-          _focus.unfocus();
-        },
-      ),
-      BlocListener<VideoDetailBloc, VideoDetailState>(
-        listenWhen: (previous, current) =>
-            previous.focusedFeedbackId != current.focusedFeedbackId &&
-            current.focusedFeedbackId != null,
-        listener: (_, _) => _scrollToFocused(),
-      ),
-    ],
-    child: Scaffold(
-      backgroundColor: context.colors.background,
-      body: MessageListener<VideoDetailBloc, VideoDetailState>(
-        selector: (state) => state.message,
-        child: BlocBuilder<VideoDetailBloc, VideoDetailState>(
-          builder: (context, state) => Column(
+      // 토스트가 시트 뒤에 가려지지 않게 시트만의 메신저를 둔다
+      child: ScaffoldMessenger(child: _body(context, scroll)),
+    ),
+  );
+
+  Widget _body(BuildContext context, ScrollController scroll) =>
+      MultiBlocListener(
+        listeners: [
+          BlocListener<VideoDetailBloc, VideoDetailState>(
+            listenWhen: (previous, current) =>
+                previous.replyTarget != current.replyTarget,
+            listener: (_, state) => _onReplyTargetChanged(state.replyTarget),
+          ),
+          BlocListener<VideoDetailBloc, VideoDetailState>(
+            listenWhen: (previous, current) =>
+                previous.submission != current.submission &&
+                current.submission is Loaded<void>,
+            listener: (_, _) {
+              _text.clear();
+              _focus.unfocus();
+            },
+          ),
+          BlocListener<VideoDetailBloc, VideoDetailState>(
+            listenWhen: (previous, current) =>
+                previous.focusedFeedbackId != current.focusedFeedbackId &&
+                current.focusedFeedbackId != null,
+            listener: (_, _) => _scrollToFocused(),
+          ),
+        ],
+        child: Scaffold(
+          backgroundColor: context.colors.background,
+          body: MessageListener<VideoDetailBloc, VideoDetailState>(
+            selector: (state) => state.message,
+            child: BlocBuilder<VideoDetailBloc, VideoDetailState>(
+              builder: (context, state) => Column(
+                children: [
+                  Expanded(
+                    // 포커스한 줄로 스크롤하려면 화면 밖의 줄도 배치돼 있어야 해서 지연 생성을 쓰지 않는다
+                    child: CustomScrollView(
+                      controller: scroll,
+                      slivers: [
+                        PinnedHeaderSliver(
+                          child: _header(context, state, scroll),
+                        ),
+                        SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _content(context, state),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  MentionComposer(
+                    controller: _text,
+                    focusNode: _focus,
+                    hint: '댓글을 입력하세요...',
+                    maxLength: state.replyTarget == null
+                        ? AppConstants.maxFeedbackLength
+                        : AppConstants.maxCommentLength,
+                    members: state.members,
+                    isSubmitting: state.submission.isLoading,
+                    replyingTo: state.replyTarget?.authorName,
+                    onReplyCancelled: () => context.read<VideoDetailBloc>().add(
+                      const ReplyTargetChanged(null),
+                    ),
+                    onSubmit: (content) => context.read<VideoDetailBloc>().add(
+                      ComposerSubmitted(
+                        content,
+                        timestamp: widget.session.position,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  bool get _isUploader => context.read<VideoDetailBloc>().isUploader;
+
+  /// 목록을 넘겨도 남는 부분 — 손잡이, 개수, 위쪽 영상의 재생 조작
+  Widget _header(
+    BuildContext context,
+    VideoDetailState state,
+    ScrollController scroll,
+  ) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colors.background,
+      // 소수점 위치에서 가장자리로 뒤쪽 글자가 비치지 않게 1픽셀 넓혀 칠한다
+      boxShadow: [BoxShadow(color: context.colors.background, spreadRadius: 1)],
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: FMSpacing.xs),
+          width: 36,
+          height: 4,
+          decoration: BoxDecoration(
+            color: context.colors.border,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            FMSpacing.md,
+            FMSpacing.xs,
+            FMSpacing.md,
+            0,
+          ),
+          child: Row(
             children: [
-              Expanded(
-                // 포커스한 줄로 스크롤하려면 화면 밖의 줄도 배치돼 있어야 해서 지연 생성을 쓰지 않는다
-                child: SingleChildScrollView(
-                  controller: widget.controller,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _content(context, state),
+              Text('피드백 ${state.feedbackCount}', style: FMTypography.headline),
+              const Spacer(),
+              if (_isUploader && state.received.isNotEmpty)
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(
+                    '미확인 ${state.pendingCount}',
+                    style: FMTypography.captionStrong,
                   ),
+                  selected: _showsPendingOnly,
+                  onSelected: (value) {
+                    setState(() => _showsPendingOnly = value);
+                    scroll.jumpTo(0);
+                  },
                 ),
-              ),
-              MentionComposer(
-                controller: _text,
-                focusNode: _focus,
-                hint: '댓글을 입력하세요...',
-                maxLength: state.replyTarget == null
-                    ? AppConstants.maxFeedbackLength
-                    : AppConstants.maxCommentLength,
-                members: state.members,
-                isSubmitting: state.submission.isLoading,
-                replyingTo: state.replyTarget?.authorName,
-                onReplyCancelled: () => context.read<VideoDetailBloc>().add(
-                  const ReplyTargetChanged(null),
-                ),
-                onSubmit: (content) => context.read<VideoDetailBloc>().add(
-                  ComposerSubmitted(
-                    content,
-                    timestamp: widget.session.position,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.only(
+            left: FMSpacing.xxs,
+            right: FMSpacing.md,
+          ),
+          child: ListenableBuilder(
+            listenable: widget.session,
+            builder: (_, _) => Row(
+              children: [
+                IconButton(
+                  tooltip: widget.session.isPlaying ? '일시정지' : '재생',
+                  color: context.colors.label,
+                  onPressed: widget.session.togglePlay,
+                  icon: Icon(
+                    widget.session.isPlaying ? Icons.pause : Icons.play_arrow,
+                  ),
+                ),
+                Expanded(
+                  child: VideoSeekBar(
+                    session: widget.session,
+                    feedbacks: state.feedbacks.valueOrNull ?? const [],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     ),
   );
 
   List<Widget> _content(BuildContext context, VideoDetailState state) => [
-    Center(
-      child: Container(
-        margin: const EdgeInsets.only(top: FMSpacing.xs),
-        width: 36,
-        height: 4,
-        decoration: BoxDecoration(
-          color: context.colors.border,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
-    ),
-    Padding(
-      padding: const EdgeInsets.all(FMSpacing.md),
-      child: Text('피드백 ${state.feedbackCount}', style: FMTypography.headline),
-    ),
-    _VideoNotes(state.video),
+    if (!_isUploader) _VideoNotes(state.video),
     LoadingStateView(
       state: state.feedbacks,
       onRetry: () =>
@@ -201,25 +322,54 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
           ],
         ),
       ),
-      builder: (feedbacks) => feedbacks.isEmpty
-          ? const FMEmptyState(
-              icon: Icons.chat_bubble_outline,
-              title: '아직 피드백이 없습니다',
-              description: '첫 번째 댓글을 남겨보세요',
-            )
-          : Column(
-              children: [
-                for (final feedback in feedbacks)
-                  _FeedbackRow(
-                    key: feedback.id == state.focusedFeedbackId
-                        ? _focusedRowKey
-                        : ValueKey(feedback.id),
-                    feedback: feedback,
-                    state: state,
-                  ),
-              ],
-            ),
+      builder: (feedbacks) {
+        if (feedbacks.isEmpty) {
+          return _isUploader
+              ? const FMEmptyState(
+                  icon: Icons.chat_bubble_outline,
+                  title: '아직 받은 피드백이 없어요',
+                  description: '피드백이 도착하면 알림으로 알려드릴게요',
+                )
+              : const FMEmptyState(
+                  icon: Icons.chat_bubble_outline,
+                  title: '아직 피드백이 없습니다',
+                  description: '첫 번째 댓글을 남겨보세요',
+                );
+        }
+        final shown = _showsPendingOnly
+            ? state.received.where((f) => !f.isAcknowledged).toList()
+            : feedbacks;
+        if (shown.isEmpty) {
+          return const FMEmptyState(
+            icon: Icons.check_circle_outline,
+            title: '받은 피드백을 모두 확인했어요',
+            description: '미확인을 다시 누르면 전체 피드백이 보여요',
+          );
+        }
+        return ListenableBuilder(
+          listenable: widget.cues,
+          builder: (_, _) => Column(
+            children: [
+              for (final feedback in shown)
+                _FeedbackRow(
+                  key: feedback.id == state.focusedFeedbackId
+                      ? _focusedRowKey
+                      : ValueKey(feedback.id),
+                  feedback: feedback,
+                  state: state,
+                  isPlaying: feedback.id == widget.cues.active?.id,
+                ),
+            ],
+          ),
+        );
+      },
     ),
+    // 내가 부탁한 내용은 받은 피드백 아래에 참고로 둔다
+    if (_isUploader)
+      Padding(
+        padding: const EdgeInsets.only(top: FMSpacing.md),
+        child: _VideoNotes(state.video),
+      ),
   ];
 }
 
@@ -279,10 +429,18 @@ class _VideoNotes extends StatelessWidget {
 enum _FeedbackMenu { edit, delete, reportUser, block }
 
 class _FeedbackRow extends StatelessWidget {
-  const _FeedbackRow({super.key, required this.feedback, required this.state});
+  const _FeedbackRow({
+    super.key,
+    required this.feedback,
+    required this.state,
+    required this.isPlaying,
+  });
 
   final Feedback feedback;
   final VideoDetailState state;
+
+  /// 위쪽 영상이 이 피드백의 장면을 지나는 중인지
+  final bool isPlaying;
 
   @override
   Widget build(BuildContext context) {
@@ -292,8 +450,8 @@ class _FeedbackRow extends StatelessWidget {
     final secondary = FMTypography.caption.copyWith(color: c.secondaryLabel);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
-      color: feedback.id == state.focusedFeedbackId
-          ? c.accent.withValues(alpha: 0.12)
+      color: feedback.id == state.focusedFeedbackId || isPlaying
+          ? c.secondaryBackground
           : Colors.transparent,
       padding: const EdgeInsets.fromLTRB(FMSpacing.md, FMSpacing.xs, 0, 0),
       child: Row(
@@ -326,43 +484,59 @@ class _FeedbackRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Flexible(
-                      child: Text(
-                        feedback.authorName,
-                        overflow: TextOverflow.ellipsis,
-                        style: FMTypography.authorName,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              feedback.authorName,
+                              overflow: TextOverflow.ellipsis,
+                              style: FMTypography.authorName,
+                            ),
+                          ),
+                          FMVerifiedBadge(userId: feedback.authorId),
+                          const SizedBox(width: FMSpacing.xs),
+                          Text(
+                            feedback.createdAt.relativeString,
+                            style: secondary,
+                          ),
+                        ],
                       ),
                     ),
-                    FMVerifiedBadge(userId: feedback.authorId),
-                    const SizedBox(width: FMSpacing.xs),
-                    Text(feedback.createdAt.relativeString, style: secondary),
-                    const Spacer(),
                     _menu(context, bloc),
                   ],
-                ),
-                ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: Icon(Icons.play_circle, size: 16, color: c.accent),
-                  label: Text(
-                    feedback.timestamp.minuteSecond,
-                    semanticsLabel:
-                        '${feedback.timestamp.minuteSecond} 시점으로 이동',
-                    style: FMTypography.captionStrong,
-                  ),
-                  onPressed: () => bloc.add(FeedbackSeeked(feedback)),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(right: FMSpacing.md),
                   child: FMMentionText(feedback.content),
                 ),
-                Row(
+                // 글자를 크게 쓰면 다음 줄로 넘긴다
+                Wrap(
+                  spacing: FMSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      // 강조된 줄의 회색 면 위에서도 칩이 갈리게 한다
+                      color: WidgetStatePropertyAll(c.border),
+                      avatar: Icon(
+                        Icons.play_circle,
+                        size: FMSizing.iconSm,
+                        color: c.accent,
+                      ),
+                      label: Text(
+                        feedback.timestamp.minuteSecond,
+                        semanticsLabel:
+                            '${feedback.timestamp.minuteSecond} 장면 재생',
+                        style: FMTypography.captionStrong,
+                      ),
+                      onPressed: () => bloc.add(FeedbackSeeked(feedback)),
+                    ),
+                    _acknowledgement(context, bloc),
                     TextButton(
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
                       onPressed: () => bloc.add(ReplyTargetChanged(feedback)),
                       child: Text('답글', style: FMTypography.captionStrong),
                     ),
-                    _acknowledgement(context, bloc),
                   ],
                 ),
                 if (feedback.commentCount > 0)
@@ -388,18 +562,9 @@ class _FeedbackRow extends StatelessWidget {
   Widget _acknowledgement(BuildContext context, VideoDetailBloc bloc) {
     final isAcknowledged = feedback.isAcknowledged;
     if (bloc.isUploader && feedback.authorId != context.currentUserId) {
-      return TextButton.icon(
+      return AcknowledgeButton(
+        feedback: feedback,
         onPressed: () => bloc.add(AcknowledgementToggled(feedback)),
-        icon: Icon(
-          isAcknowledged ? Icons.check_circle : Icons.check_circle_outline,
-          size: 16,
-          color: isAcknowledged ? context.colors.success : null,
-        ),
-        label: Text(
-          '확인',
-          semanticsLabel: isAcknowledged ? '확인 표시 해제' : '피드백 확인 표시',
-          style: FMTypography.captionStrong,
-        ),
       );
     }
     if (!isAcknowledged) return const SizedBox.shrink();

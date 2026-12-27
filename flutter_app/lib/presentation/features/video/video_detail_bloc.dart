@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -45,6 +46,12 @@ final class FeedbackSeeked extends VideoDetailEvent {
   final Feedback feedback;
 }
 
+/// 플레이어에서 고른 피드백을 목록에서 강조한다.
+final class FeedbackFocused extends VideoDetailEvent {
+  const FeedbackFocused(this.feedback);
+  final Feedback feedback;
+}
+
 final class RepliesToggled extends VideoDetailEvent {
   const RepliesToggled(this.feedbackId);
   final String feedbackId;
@@ -81,10 +88,10 @@ final class VideoDeleteConfirmed extends VideoDetailEvent {
   const VideoDeleteConfirmed();
 }
 
-/// 플레이어가 이동해야 할 위치. 같은 시점을 다시 탭해도 동작하도록 인스턴스로 비교한다.
+/// 플레이어가 재생해야 할 피드백 장면. 같은 피드백을 다시 탭해도 동작하도록 인스턴스로 비교한다.
 class SeekRequest {
-  const SeekRequest(this.position);
-  final Duration position;
+  const SeekRequest(this.feedback);
+  final Feedback feedback;
 }
 
 class VideoDetailState extends Equatable {
@@ -123,6 +130,15 @@ class VideoDetailState extends Equatable {
   final UserMessage? message;
 
   int get feedbackCount => feedbacks.valueOrNull?.length ?? video.feedbackCount;
+
+  /// 영상 주인이 다른 사람에게 받은 피드백
+  List<Feedback> get received => [
+    for (final f in feedbacks.valueOrNull ?? const <Feedback>[])
+      if (f.authorId != video.uploaderId) f,
+  ];
+
+  /// 받은 피드백 중 아직 확인 표시를 하지 않은 개수
+  int get pendingCount => received.where((f) => !f.isAcknowledged).length;
 
   bool hasFeedbackFrom(String userId) =>
       feedbacks.valueOrNull?.any((f) => f.authorId == userId) ?? false;
@@ -200,10 +216,13 @@ class VideoDetailBloc extends Bloc<VideoDetailEvent, VideoDetailState> {
       ),
     );
     on<FeedbackSeeked>(
-      (event, emit) => emit(
-        state.copyWith(seekRequest: SeekRequest(event.feedback.timestamp)),
-      ),
+      (event, emit) =>
+          emit(state.copyWith(seekRequest: SeekRequest(event.feedback))),
     );
+    on<FeedbackFocused>((event, emit) async {
+      emit(state.copyWith(focusedFeedbackId: () => event.feedback.id));
+      await _clearHighlight(emit);
+    });
     on<RepliesToggled>(_onRepliesToggled);
     on<ReplyDeleted>(_onReplyDeleted);
     on<AcknowledgementToggled>(_onAcknowledgementToggled);
@@ -269,7 +288,7 @@ class VideoDetailBloc extends Bloc<VideoDetailEvent, VideoDetailState> {
           .where((f) => f.id == state.focusedFeedbackId)
           .firstOrNull;
       if (focused == null) return;
-      emit(state.copyWith(seekRequest: SeekRequest(focused.timestamp)));
+      emit(state.copyWith(seekRequest: SeekRequest(focused)));
       await _clearHighlight(emit);
     } catch (e) {
       emit(state.copyWith(feedbacks: Failed(AppError.from(e))));
@@ -329,11 +348,15 @@ class VideoDetailBloc extends Bloc<VideoDetailEvent, VideoDetailState> {
             submission: const Loaded(null),
             lastCreated: feedback,
             // 실시간 목록이 먼저 도착했을 수 있어 중복을 걸러낸다
-            feedbacks: Loaded([
-              feedback,
-              for (final f in state.feedbacks.valueOrNull ?? const <Feedback>[])
-                if (f.id != feedback.id) f,
-            ]),
+            // 조회 결과와 같은 시점 순서를 지킨다
+            feedbacks: Loaded(
+              [
+                for (final f
+                    in state.feedbacks.valueOrNull ?? const <Feedback>[])
+                  if (f.id != feedback.id) f,
+                feedback,
+              ].sortedBy((f) => f.timestamp),
+            ),
             focusedFeedbackId: () => feedback.id,
             message: UserMessage.success('댓글이 등록되었습니다'),
           ),
