@@ -254,7 +254,7 @@ class _ReadyPanel extends StatelessWidget {
         textAlign: TextAlign.center,
         style: FMTypography.feedBody.copyWith(
           color: state.showsShortSessionNotice
-              ? FMColors.warning
+              ? FMColors.dark.attention
               : Colors.white70,
         ),
       ),

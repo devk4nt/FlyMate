@@ -240,6 +240,8 @@ class _SmileShareSheetState extends State<SmileShareSheet> {
 class SmileReportShareCard extends StatelessWidget {
   const SmileReportShareCard({super.key, required this.report});
 
+  /// 성취를 보여주는 콘텐츠라 앱 화면과 달리 색을 쓴다.
+  static const _coral = Color(0xFFFF7F9F);
   static const _coralDeep = Color(0xFFDE4D73);
 
   final PracticeMirrorState report;
@@ -249,7 +251,7 @@ class SmileReportShareCard extends StatelessWidget {
         fontFamily: FMTypography.fontFamily,
         fontSize: size,
         fontWeight: weight,
-        color: FMColors.navy.withValues(alpha: alpha),
+        color: FMColors.ink.withValues(alpha: alpha),
       );
 
   @override
@@ -264,15 +266,8 @@ class SmileReportShareCard extends StatelessWidget {
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            Color.alphaBlend(
-              FMColors.coral.withValues(alpha: 0.12),
-              Colors.white,
-            ),
+            Color.alphaBlend(_coral.withValues(alpha: 0.12), Colors.white),
             Colors.white,
-            Color.alphaBlend(
-              FMColors.sky.withValues(alpha: 0.10),
-              Colors.white,
-            ),
           ],
         ),
       ),
@@ -313,16 +308,14 @@ class SmileReportShareCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: FMColors.coral.withValues(alpha: 0.2),
-                ),
+                border: Border.all(color: _coral.withValues(alpha: 0.2)),
               ),
               child: SmileReportChart(
                 samples: report.samples,
                 duration: report.measuredDuration,
                 lineColor: _coralDeep,
-                labelColor: FMColors.navy.withValues(alpha: 0.5),
-                gridColor: FMColors.navy.withValues(alpha: 0.08),
+                labelColor: FMColors.ink.withValues(alpha: 0.5),
+                gridColor: FMColors.ink.withValues(alpha: 0.08),
               ),
             ),
           ),

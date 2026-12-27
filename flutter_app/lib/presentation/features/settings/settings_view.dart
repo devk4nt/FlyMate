@@ -75,7 +75,7 @@ class _SettingsBodyState extends State<_SettingsBody> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('설정')),
+    appBar: const FMRootAppBar('설정'),
     body: BlocListener<SettingsBloc, SettingsState>(
       listenWhen: (previous, current) =>
           !identical(previous.permissionPrompt, current.permissionPrompt),
@@ -401,12 +401,29 @@ class _Section extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FMSectionHeader(title),
+        Padding(
+          padding: const EdgeInsets.only(
+            left: FMSpacing.md,
+            bottom: FMSpacing.xs,
+          ),
+          child: Semantics(
+            header: true,
+            child: Text(title, style: FMTypography.captionStrong),
+          ),
+        ),
         FMCard(
           padding: EdgeInsets.zero,
           child: Material(
             type: MaterialType.transparency,
-            child: Column(children: rows),
+            child: Column(
+              children: [
+                for (final (index, row) in rows.indexed) ...[
+                  // 글자 시작 자리에 맞춘 구분선
+                  if (index > 0) const Divider(height: 0.5, indent: 56),
+                  row,
+                ],
+              ],
+            ),
           ),
         ),
       ],

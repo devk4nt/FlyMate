@@ -155,8 +155,8 @@ class _VideoPicker extends StatelessWidget {
                   border: Border.all(
                     width: 1.5,
                     color: video == null
-                        ? c.accent.withValues(alpha: 0.28)
-                        : FMColors.success.withValues(alpha: 0.65),
+                        ? c.border
+                        : c.success.withValues(alpha: 0.65),
                   ),
                 ),
                 child: ClipRRect(
@@ -202,11 +202,7 @@ class _VideoPicker extends StatelessWidget {
             padding: const EdgeInsets.only(top: FMSpacing.sm),
             child: Row(
               children: [
-                const Icon(
-                  Icons.check_circle,
-                  size: 16,
-                  color: FMColors.success,
-                ),
+                Icon(Icons.check_circle, size: 16, color: c.success),
                 const SizedBox(width: FMSpacing.xxs),
                 Expanded(
                   child: Text('영상 선택 완료', style: FMTypography.captionStrong),

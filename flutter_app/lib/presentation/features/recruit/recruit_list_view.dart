@@ -26,8 +26,8 @@ class RecruitListView extends StatelessWidget {
             ..add(const RecruitListStarted()),
       child: Builder(
         builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: const Text('모집'),
+          appBar: FMRootAppBar(
+            '모집',
             actions: [
               IconButton(
                 tooltip: '모집 글 작성',
@@ -183,7 +183,6 @@ class _FilterBar extends StatelessWidget {
         spacing: FMSpacing.xs,
         children: [
           FilterChip(
-            showCheckmark: false,
             label: const Text('모집 중'),
             selected: filter.recruitingOnly,
             onSelected: (isSelected) => bloc.add(
@@ -260,13 +259,16 @@ class _MenuChip<T extends Object> extends StatelessWidget {
       for (final MapEntry(:key, :value) in items.entries)
         MenuItemButton(onPressed: () => onSelected(key), child: Text(value)),
     ],
-    builder: (_, controller, _) => FilterChip(
-      showCheckmark: false,
+    builder: (context, controller, _) => FilterChip(
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(items[value] ?? title, semanticsLabel: '$title 필터'),
-          const Icon(Icons.arrow_drop_down, size: 18),
+          Icon(
+            Icons.arrow_drop_down,
+            size: 18,
+            color: value != null ? context.colors.onPrimaryAction : null,
+          ),
         ],
       ),
       selected: value != null,
@@ -290,7 +292,6 @@ class RecruitPostCard extends StatelessWidget {
     final region = post.region?.nonBlankOrNull;
     return FMCard(
       onTap: onTap,
-      color: isRecruiting ? null : c.secondaryBackground,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -311,7 +312,9 @@ class RecruitPostCard extends StatelessWidget {
             post.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: FMTypography.headline,
+            style: FMTypography.headline.copyWith(
+              color: isRecruiting ? c.label : c.secondaryLabel,
+            ),
           ),
           const SizedBox(height: FMSpacing.xs),
           Wrap(

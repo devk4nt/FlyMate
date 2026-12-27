@@ -98,20 +98,13 @@ class _LoginBody extends StatelessWidget {
                     width: 92,
                     height: 92,
                     decoration: BoxDecoration(
-                      gradient: FMColors.brandGradient,
+                      color: c.primaryAction,
                       borderRadius: BorderRadius.circular(FMRadius.hero),
-                      boxShadow: [
-                        BoxShadow(
-                          color: FMColors.sky.withValues(alpha: 0.3),
-                          blurRadius: 22,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.flight,
                       size: 46,
-                      color: Colors.white,
+                      color: c.onPrimaryAction,
                     ),
                   ),
                 ),
@@ -130,8 +123,10 @@ class _LoginBody extends StatelessWidget {
                   style: FMTypography.body.copyWith(color: c.secondaryLabel),
                 ),
                 const SizedBox(height: 72),
-                FMCard(
-                  padding: const EdgeInsets.all(FMSpacing.lg),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: FMSpacing.xxs,
+                  ),
                   child: Column(
                     children: [
                       Text(
@@ -241,7 +236,7 @@ class _EmailLoginSheetState extends State<_EmailLoginSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('이메일 로그인', style: FMTypography.headline),
+          Text('이메일 로그인', style: FMTypography.largeTitle),
           const SizedBox(height: FMSpacing.md),
           FMTextField(
             title: '이메일',

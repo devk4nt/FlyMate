@@ -139,25 +139,12 @@ class _OnboardingBodyState extends State<_OnboardingBody> {
             ),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    const FMAppIcon(size: 40),
-                    const SizedBox(width: FMSpacing.sm),
-                    Text(
-                      'FlyMate',
-                      style: FMTypography.title.copyWith(color: c.brandTitle),
-                    ),
-                    const SizedBox(width: FMSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        '함께 연습하고, 더 자신 있게',
-                        textAlign: TextAlign.end,
-                        style: FMTypography.caption.copyWith(
-                          color: c.secondaryLabel,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  'FlyMate',
+                  style: FMTypography.authorName.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: c.brandTitle,
+                  ),
                 ),
                 Expanded(
                   child: PageView(
@@ -178,11 +165,9 @@ class _OnboardingBodyState extends State<_OnboardingBody> {
                       for (var i = 0; i < onboardingPages.length; i++)
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: FMSpacing.xxs,
-                          ),
-                          width: i == cubit.state ? 28 : 8,
-                          height: 8,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: i == cubit.state ? 18 : 6,
+                          height: 6,
                           decoration: ShapeDecoration(
                             shape: const StadiumBorder(),
                             color: i == cubit.state
@@ -236,47 +221,46 @@ class _PageContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Center(
-      child: SingleChildScrollView(
-        child: MergeSemantics(
-          child: Column(
-            children: [
-              ExcludeSemantics(
-                child: SizedBox(
-                  width: 244,
-                  child: FMCard(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: FMSpacing.xxl,
-                      horizontal: FMSpacing.md,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(top: FMSpacing.xl),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              page.title,
+              style: FMTypography.heroTitle.copyWith(color: c.brandTitle),
+            ),
+            const SizedBox(height: FMSpacing.sm),
+            Text(
+              page.description,
+              style: FMTypography.callout.copyWith(
+                color: c.secondaryLabel,
+                height: 1.55,
+              ),
+            ),
+            const SizedBox(height: 28),
+            ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: FMSpacing.xxxl),
+                decoration: BoxDecoration(
+                  color: c.supportSurface,
+                  borderRadius: BorderRadius.circular(FMRadius.hero),
+                ),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 46,
+                      backgroundColor: c.border,
+                      child: Icon(page.icon, size: 46, color: c.brandTitle),
                     ),
-                    child: Column(
-                      children: [
-                        CircleAvatar(
-                          radius: 46,
-                          backgroundColor: c.supportSurface,
-                          child: Icon(page.icon, size: 46, color: c.brandTitle),
-                        ),
-                        const SizedBox(height: FMSpacing.md),
-                        FMTag(page.caption, color: c.brandTitle),
-                      ],
-                    ),
-                  ),
+                    const SizedBox(height: FMSpacing.md),
+                    FMTag(page.caption, color: c.brandTitle),
+                  ],
                 ),
               ),
-              const SizedBox(height: FMSpacing.xl),
-              Text(
-                page.title,
-                textAlign: TextAlign.center,
-                style: FMTypography.heroTitle.copyWith(color: c.brandTitle),
-              ),
-              const SizedBox(height: FMSpacing.sm),
-              Text(
-                page.description,
-                textAlign: TextAlign.center,
-                style: FMTypography.body.copyWith(color: c.secondaryLabel),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

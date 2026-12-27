@@ -419,7 +419,7 @@ class _DoneLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const Icon(Icons.check_circle, color: FMColors.success, size: 20),
+      Icon(Icons.check_circle, color: context.colors.success, size: 20),
       const SizedBox(width: FMSpacing.xs),
       Text(text, style: FMTypography.authorName),
     ],

@@ -42,7 +42,7 @@ Future<void> showFeedbackSheet(
           maxChildSize: 0.95,
           builder: (_, controller) => ClipRRect(
             borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(FMRadius.hero),
+              top: Radius.circular(FMRadius.sheet),
             ),
             // 토스트가 시트 뒤에 가려지지 않게 시트만의 메신저를 둔다
             child: ScaffoldMessenger(
@@ -393,7 +393,7 @@ class _FeedbackRow extends StatelessWidget {
         icon: Icon(
           isAcknowledged ? Icons.check_circle : Icons.check_circle_outline,
           size: 16,
-          color: isAcknowledged ? FMColors.success : null,
+          color: isAcknowledged ? context.colors.success : null,
         ),
         label: Text(
           '확인',
@@ -403,9 +403,9 @@ class _FeedbackRow extends StatelessWidget {
       );
     }
     if (!isAcknowledged) return const SizedBox.shrink();
-    return const Padding(
-      padding: EdgeInsets.only(left: FMSpacing.xs),
-      child: FMTag('확인함', color: FMColors.success, icon: Icons.check),
+    return Padding(
+      padding: const EdgeInsets.only(left: FMSpacing.xs),
+      child: FMTag('확인함', color: context.colors.success, icon: Icons.check),
     );
   }
 

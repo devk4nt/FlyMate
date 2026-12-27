@@ -156,6 +156,8 @@ class _StudyHeader extends StatelessWidget {
     final study = state.study;
     final bloc = context.read<StudyDetailBloc>();
     final notice = study.notice;
+    // 회색 카드 위에 서는 칩은 흰 면으로 갈라 보인다
+    final chipColor = WidgetStatePropertyAll(c.background);
     return Column(
       children: [
         if (notice != null && notice.isNotEmpty)
@@ -164,7 +166,7 @@ class _StudyHeader extends StatelessWidget {
             text: notice,
             trailing: Icons.chevron_right,
             hint: bloc.isOwner ? '공지사항을 편집합니다' : '공지사항 전문을 봅니다',
-            color: c.accent.withValues(alpha: 0.08),
+            color: c.supportSurface,
             onTap: () => bloc.isOwner
                 ? _showSheet(context, const _NoticeEditor())
                 : showAnnouncement(context, _asAnnouncement(study, notice)),
@@ -219,6 +221,7 @@ class _StudyHeader extends StatelessWidget {
                 children: [
                   ActionChip(
                     avatar: const Icon(Icons.group),
+                    color: chipColor,
                     label: Text('스터디원 ${study.memberCount}명'),
                     tooltip: '스터디원 목록을 엽니다',
                     onPressed: () => _pushAndRefresh(
@@ -229,6 +232,7 @@ class _StudyHeader extends StatelessWidget {
                   if (bloc.isOwner && state.pendingRequestCount > 0)
                     ActionChip(
                       avatar: Icon(Icons.hourglass_top, color: c.attention),
+                      color: chipColor,
                       label: Text('대기 ${state.pendingRequestCount}명'),
                       tooltip: '가입 요청 관리 화면을 엽니다',
                       onPressed: () => _pushAndRefresh(
@@ -238,6 +242,7 @@ class _StudyHeader extends StatelessWidget {
                     ),
                   ActionChip(
                     avatar: const Icon(Icons.share),
+                    color: chipColor,
                     label: const Text('초대 링크 공유'),
                     tooltip: '카카오톡·문자 등으로 초대 링크를 보냅니다',
                     onPressed: () => SharePlus.instance.share(
@@ -379,11 +384,7 @@ class _EditorSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: FMTypography.headline,
-              ),
+              Text(title, style: FMTypography.largeTitle),
               const SizedBox(height: FMSpacing.md),
               ...children,
               if (state.saving case Failed(:final error)) ...[

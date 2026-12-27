@@ -56,7 +56,7 @@ class _FeedbackTabViewState extends State<FeedbackTabView> {
         studies: context.read<StudyRepository>(),
       )..add(const VideoFeedStarted()),
       child: Scaffold(
-        appBar: AppBar(title: const Text('피드백')),
+        appBar: const FMRootAppBar('피드백'),
         body: Column(
           children: [
             _segments(),

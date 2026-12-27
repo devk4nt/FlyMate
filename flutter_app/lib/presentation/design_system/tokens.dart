@@ -14,10 +14,18 @@ abstract final class FMSpacing {
 
 abstract final class FMRadius {
   static const sm = 8.0;
-  static const md = 12.0;
-  static const lg = 16.0;
-  static const xl = 18.0;
-  static const hero = 22.0;
+
+  /// 입력칸·배너. 카드와 같은 폭으로 겹쳐 서므로 모서리도 같다.
+  static const md = 14.0;
+
+  /// 카드 한 장
+  static const lg = 14.0;
+
+  /// 바닥에서 올라오는 시트의 윗모서리
+  static const sheet = 16.0;
+
+  /// 온보딩 그림판, 로고
+  static const hero = 24.0;
 }
 
 abstract final class FMSizing {
@@ -33,7 +41,8 @@ abstract final class FMSizing {
 
 /// 역할(semantic role) 기반 색상. 라이트/다크를 [ThemeExtension]으로 제공한다.
 ///
-/// 팔레트는 3색으로 결정한다 — navy(제목·CTA), sky(보조 액센트), coral(성취 포인트).
+/// 크루당과 같은 무채색 화면이다 — 검정([ink])과 회색 면([surface])만 쓰고,
+/// 색은 상태(완료·대기·삭제)와 사용자 콘텐츠에만 남긴다.
 @immutable
 class FMColors extends ThemeExtension<FMColors> {
   const FMColors._({
@@ -44,6 +53,7 @@ class FMColors extends ThemeExtension<FMColors> {
     required this.supportAccent,
     required this.supportSurface,
     required this.attention,
+    required this.success,
     required this.destructive,
     required this.destructiveSurface,
     required this.destructiveBorder,
@@ -56,20 +66,21 @@ class FMColors extends ThemeExtension<FMColors> {
     required this.border,
   });
 
-  static const navy = Color(0xFF051766);
-  static const sky = Color(0xFF4AA9D8);
-  static const coral = Color(0xFFFF7F9F);
-  static const ocean = Color(0xFF306DA6);
-  static const success = Color(0xFF1FAB6B);
-  static const warning = Color(0xFFF5941F);
-  static const destructiveFill = Color(0xFFC73545);
+  /// 글자·아이콘·채운 버튼
+  static const ink = Color(0xFF000000);
 
-  /// 흰 글자용 고대비 브랜드 표면
-  static const brandGradient = LinearGradient(
-    colors: [ocean, navy],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// 카드·입력칸·칩의 회색 면
+  static const surface = Color(0xFFEFEFEF);
+
+  /// 점·구분선처럼 [surface]보다 한 단계 짙은 회색. 글자는 올리지 않는다.
+  static const muted = Color(0xFFD1D1D6);
+
+  /// 보조 글자. 흰 바탕 6.35:1, [surface] 위 5.52:1
+  static const subtle = Color(0xFF5F5F64);
+
+  static const _success = Color(0xFF0F766E);
+  static const _warning = Color(0xFF9A3412);
+  static const destructiveFill = Color(0xFFB91C1C);
 
   final Color brandTitle;
   final Color primaryAction;
@@ -78,6 +89,7 @@ class FMColors extends ThemeExtension<FMColors> {
   final Color supportAccent;
   final Color supportSurface;
   final Color attention;
+  final Color success;
   final Color destructive;
   final Color destructiveSurface;
   final Color destructiveBorder;
@@ -90,43 +102,45 @@ class FMColors extends ThemeExtension<FMColors> {
   final Color border;
 
   static const light = FMColors._(
-    brandTitle: navy,
-    primaryAction: navy,
+    brandTitle: ink,
+    primaryAction: ink,
     onPrimaryAction: Colors.white,
-    accent: sky,
-    supportAccent: sky,
-    supportSurface: Color(0xFFEBF7FF),
-    attention: Color(0xFFB54070),
-    destructive: Color(0xFFC73645),
-    destructiveSurface: Color(0xFFFCEDF0),
-    destructiveBorder: Color(0xFFF2B8BF),
-    canvas: Color(0xFFFBFCFD),
+    accent: ink,
+    supportAccent: ink,
+    supportSurface: surface,
+    attention: _warning,
+    success: _success,
+    destructive: destructiveFill,
+    destructiveSurface: Color(0xFFFEF2F2),
+    destructiveBorder: Color(0xFFFECACA),
+    canvas: Colors.white,
     background: Colors.white,
-    secondaryBackground: Color(0xFFF2F2F7),
-    elevatedBackground: Colors.white,
-    label: Colors.black,
-    secondaryLabel: Color(0x993C3C43),
-    border: Color(0x4A3C3C43),
+    secondaryBackground: surface,
+    elevatedBackground: surface,
+    label: ink,
+    secondaryLabel: subtle,
+    border: muted,
   );
 
   static const dark = FMColors._(
-    brandTitle: Color(0xFFABDBF5),
-    primaryAction: sky,
-    onPrimaryAction: navy,
-    accent: Color(0xFF8DD7EE),
-    supportAccent: Color(0xFF8CD6ED),
-    supportSurface: Color(0xFF12293B),
-    attention: Color(0xFFFF9CB5),
+    brandTitle: Colors.white,
+    primaryAction: Colors.white,
+    onPrimaryAction: ink,
+    accent: Colors.white,
+    supportAccent: Colors.white,
+    supportSurface: Color(0xFF1C1C1E),
+    attention: Color(0xFFFDBA74),
+    success: Color(0xFF5EEAD4),
     destructive: Color(0xFFFF6B78),
     destructiveSurface: Color(0xFF36171C),
     destructiveBorder: Color(0xFF6B2B33),
-    canvas: Color(0xFF0B0B0D),
-    background: Colors.black,
+    canvas: ink,
+    background: ink,
     secondaryBackground: Color(0xFF1C1C1E),
     elevatedBackground: Color(0xFF1C1C1E),
     label: Colors.white,
-    secondaryLabel: Color(0x99EBEBF5),
-    border: Color(0x99545458),
+    secondaryLabel: Color(0xFFA1A1A8),
+    border: Color(0xFF3A3A3C),
   );
 
   @override
@@ -141,17 +155,27 @@ class FMColors extends ThemeExtension<FMColors> {
 abstract final class FMTypography {
   static const fontFamily = 'Pretendard';
 
-  static TextStyle _style(double size, FontWeight weight) => TextStyle(
+  static TextStyle _style(
+    double size,
+    FontWeight weight, [
+    double letterSpacing = 0,
+  ]) => TextStyle(
     fontFamily: fontFamily,
     fontSize: size,
     fontWeight: weight,
+    letterSpacing: letterSpacing,
     height: 1.35,
   );
 
-  static final heroTitle = _style(28, FontWeight.w700);
-  static final largeTitle = _style(22, FontWeight.w600);
-  static final title = _style(20, FontWeight.w600);
-  static final headline = _style(17, FontWeight.w600);
+  /// 탭 첫 화면·온보딩의 큰 제목
+  static final heroTitle = _style(32, FontWeight.w700, -1);
+
+  /// 시트 제목
+  static final largeTitle = _style(22, FontWeight.w700, -0.4);
+
+  /// 본문 섹션 제목
+  static final title = _style(20, FontWeight.w700, -0.4);
+  static final headline = _style(17, FontWeight.w600, -0.2);
   static final body = _style(17, FontWeight.w400);
   static final callout = _style(16, FontWeight.w400);
   static final authorName = _style(15, FontWeight.w600);
@@ -172,34 +196,56 @@ abstract final class FMTheme {
 
   static ThemeData _build(Brightness brightness, FMColors c) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: FMColors.navy,
+      seedColor: FMColors.ink,
+      dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
       brightness: brightness,
       primary: c.primaryAction,
       onPrimary: c.onPrimaryAction,
       secondary: c.supportAccent,
+      onSecondary: c.onPrimaryAction,
+      secondaryContainer: c.border,
+      onSecondaryContainer: c.label,
       error: c.destructive,
       surface: c.background,
       onSurface: c.label,
       onSurfaceVariant: c.secondaryLabel,
+      outline: c.secondaryLabel,
       outlineVariant: c.border,
     );
     final radius = BorderRadius.circular(FMRadius.md);
-    OutlineInputBorder border(Color color, [double width = 1]) =>
-        OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: color, width: width),
-        );
+    final cardShape = RoundedRectangleBorder(borderRadius: radius);
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(borderRadius: radius, borderSide: side);
+    // 고른 쪽만 검정으로 채운다
+    final selectedFill = WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? c.primaryAction
+          : c.secondaryBackground,
+    );
+    final selectedInk = WidgetStateColor.resolveWith(
+      (states) =>
+          states.contains(WidgetState.selected) ? c.onPrimaryAction : c.label,
+    );
+    // 떠 있는 메뉴·다이얼로그는 회색 카드 위에서도 갈리도록 바탕을 달리한다
+    final overlay = brightness == Brightness.light
+        ? c.background
+        : const Color(0xFF2C2C2E);
     return ThemeData(
       brightness: brightness,
       colorScheme: scheme,
       fontFamily: FMTypography.fontFamily,
       scaffoldBackgroundColor: c.canvas,
       extensions: [c],
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) =>
+            const Icon(Icons.arrow_back_ios_new, size: FMSizing.iconMd),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: c.canvas,
-        foregroundColor: c.brandTitle,
+        foregroundColor: c.label,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: FMTypography.headline.copyWith(color: c.label),
       ),
@@ -208,30 +254,87 @@ abstract final class FMTheme {
         fillColor: c.secondaryBackground,
         hintStyle: FMTypography.callout.copyWith(color: c.secondaryLabel),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: FMSpacing.sm,
+          horizontal: FMSpacing.md,
           vertical: FMSpacing.sm,
         ),
-        border: border(c.border),
-        enabledBorder: border(c.border.withValues(alpha: 0.2)),
-        focusedBorder: border(c.primaryAction, 2),
-        errorBorder: border(c.destructive, 2),
-        focusedErrorBorder: border(c.destructive, 2),
+        border: border(),
+        enabledBorder: border(),
+        focusedBorder: border(BorderSide(color: c.primaryAction, width: 1.5)),
+        errorBorder: border(BorderSide(color: c.destructive, width: 1.5)),
+        focusedErrorBorder: border(
+          BorderSide(color: c.destructive, width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(shape: const StadiumBorder()),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: selectedFill,
+          foregroundColor: selectedInk,
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        color: selectedFill,
+        labelStyle: FMTypography.feedBody.copyWith(
+          color: selectedInk,
+          fontWeight: FontWeight.w500,
+        ),
+        iconTheme: IconThemeData(color: c.label, size: FMSizing.iconSm),
+        showCheckmark: false,
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+      ),
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? c.primaryAction
+              : c.border,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? c.onPrimaryAction
+              : Colors.white,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: overlay,
+        surfaceTintColor: Colors.transparent,
+        shape: cardShape,
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(overlay),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(cardShape),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: overlay,
+        surfaceTintColor: Colors.transparent,
+        shape: cardShape,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.background,
-        indicatorColor: c.supportSurface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => FMTypography.caption2.copyWith(
-            fontWeight: FontWeight.w500,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? c.primaryAction
+                ? c.label
                 : c.secondaryLabel,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? c.primaryAction
+                ? c.label
                 : c.secondaryLabel,
           ),
         ),
@@ -240,11 +343,20 @@ abstract final class FMTheme {
         backgroundColor: c.canvas,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
+        dragHandleColor: c.border,
+        dragHandleSize: const Size(36, 5),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(FMRadius.sheet),
+          ),
+        ),
       ),
       dividerTheme: DividerThemeData(color: c.border, thickness: 0.5),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: radius),
+        backgroundColor: const Color(0xFF1C1C1E),
+        contentTextStyle: FMTypography.feedBody.copyWith(color: Colors.white),
+        shape: cardShape,
       ),
     );
   }

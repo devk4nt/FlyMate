@@ -74,10 +74,8 @@ class TermsConsentView extends StatelessWidget {
                                     width: 36,
                                     height: 36,
                                     decoration: BoxDecoration(
-                                      color: c.accent.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(
-                                        FMRadius.sm,
-                                      ),
+                                      color: c.supportSurface,
+                                      shape: BoxShape.circle,
                                     ),
                                     child: Icon(
                                       icon,

@@ -33,8 +33,8 @@ class StudyListView extends StatelessWidget {
     return TrackedScreen(
       name: Screens.studyList,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('FlyMate'),
+        appBar: FMRootAppBar(
+          'FlyMate',
           actions: [
             BlocSelector<NotificationBloc, NotificationState, int>(
               selector: (state) => state.unreadCount,
@@ -54,17 +54,19 @@ class StudyListView extends StatelessWidget {
           label: '미소 연습 거울',
           hint: '전면 카메라로 미소를 실시간 측정하는 연습 거울을 엽니다',
           excludeSemantics: true,
-          child: FloatingActionButton(
+          child: FloatingActionButton.extended(
             heroTag: 'practice_mirror',
-            shape: const CircleBorder(),
-            backgroundColor: FMColors.coral,
+            shape: const StadiumBorder(),
+            backgroundColor: context.colors.primaryAction,
+            foregroundColor: context.colors.onPrimaryAction,
             onPressed: () {
               context.read<Analytics>().track(
                 AnalyticsEvents.smileMirrorOpened,
               );
               Navigator.push(context, PracticeMirrorPage.route());
             },
-            child: const Text('😊', style: TextStyle(fontSize: 28)),
+            icon: const Text('😊', style: TextStyle(fontSize: 20)),
+            label: Text('미소 연습', style: FMTypography.headline),
           ),
         ),
         body: RefreshIndicator(
@@ -113,7 +115,9 @@ class StudyListView extends StatelessWidget {
         '내 스터디',
         trailing: Text(
           '${studies.length}개',
-          style: FMTypography.authorName.copyWith(color: context.colors.accent),
+          style: FMTypography.callout.copyWith(
+            color: context.colors.secondaryLabel,
+          ),
         ),
       ),
       if (studies.isEmpty)
@@ -254,13 +258,7 @@ class _PracticeHeroState extends State<_PracticeHero> {
         children: [
           Row(
             children: [
-              ExcludeSemantics(
-                child: CircleAvatar(
-                  radius: 24,
-                  backgroundColor: c.background,
-                  child: Icon(Icons.videocam, color: c.supportAccent),
-                ),
-              ),
+              const FMGlyph(Icons.videocam),
               const SizedBox(width: FMSpacing.sm),
               Expanded(
                 child: Column(
@@ -297,16 +295,14 @@ class _PracticeHeroState extends State<_PracticeHero> {
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: FMSpacing.sm,
+                      horizontal: FMSpacing.md,
                     ),
                     textStyle: FMTypography.captionStrong,
                     backgroundColor: isPrimary ? c.primaryAction : c.background,
                     foregroundColor: isPrimary
                         ? c.onPrimaryAction
                         : c.brandTitle,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(FMRadius.sm),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                 ),
             ],
@@ -538,7 +534,7 @@ class _StudyCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.arrow_outward, size: 18, color: c.supportAccent),
+                Icon(Icons.chevron_right, color: c.secondaryLabel),
               ],
             ),
             const SizedBox(height: FMSpacing.sm),
@@ -561,7 +557,7 @@ class _StudyCard extends StatelessWidget {
                   vertical: FMSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: c.supportAccent.withValues(alpha: 0.09),
+                  color: c.background,
                   borderRadius: BorderRadius.circular(FMRadius.sm),
                 ),
                 child: Row(

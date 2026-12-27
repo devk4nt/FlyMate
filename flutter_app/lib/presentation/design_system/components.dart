@@ -74,12 +74,11 @@ class FMButton extends StatelessWidget {
           foregroundColor: foreground,
           disabledForegroundColor: foreground,
           textStyle: FMTypography.headline,
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: FMSpacing.md),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(FMRadius.md),
+          minimumSize: const Size(0, 50),
+          padding: const EdgeInsets.symmetric(horizontal: FMSpacing.lg),
+          shape: StadiumBorder(
             side: style == .secondary
-                ? BorderSide(color: c.supportAccent.withValues(alpha: 0.42))
+                ? BorderSide(color: c.border)
                 : BorderSide.none,
           ),
         ),
@@ -91,54 +90,78 @@ class FMButton extends StatelessWidget {
 
 // MARK: - Card
 
+/// 그림자·테두리 없이 회색 면 하나로 선 카드
 class FMCard extends StatelessWidget {
   const FMCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(FMSpacing.md),
     this.color,
-    this.borderColor,
     this.onTap,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? color;
-  final Color? borderColor;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final radius = BorderRadius.circular(FMRadius.lg);
-    return DecoratedBox(
+  Widget build(BuildContext context) => Material(
+    color: color ?? context.colors.elevatedBackground,
+    borderRadius: BorderRadius.circular(FMRadius.lg),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(padding: padding, child: child),
+    ),
+  );
+}
+
+/// 검정 동그라미 위의 아이콘. 화면에서 먼저 볼 자리에 하나만 쓴다.
+class FMGlyph extends StatelessWidget {
+  const FMGlyph(this.icon, {super.key, this.size = 48});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size,
+      height: size,
       decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: FMColors.navy.withValues(alpha: 0.055),
-            blurRadius: 16,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: context.colors.primaryAction,
+        shape: BoxShape.circle,
       ),
-      child: Material(
-        color: color ?? c.elevatedBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: borderColor ?? c.supportAccent.withValues(alpha: 0.2),
-            width: 0.5,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
-      ),
-    );
-  }
+      child: Icon(icon, size: size / 2, color: context.colors.onPrimaryAction),
+    ),
+  );
+}
+
+/// 탭 첫 화면의 왼쪽 정렬 큰 제목
+class FMRootAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const FMRootAppBar(this.title, {super.key, this.actions});
+
+  static const _height = 64.0;
+
+  final String title;
+  final List<Widget>? actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(_height);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    toolbarHeight: _height,
+    centerTitle: false,
+    titleSpacing: FMSpacing.md,
+    title: Text(title),
+    titleTextStyle: FMTypography.heroTitle.copyWith(
+      color: context.colors.label,
+    ),
+    actions: actions,
+    actionsPadding: const EdgeInsets.only(right: FMSpacing.xxs),
+  );
 }
 
 class FMAppIcon extends StatelessWidget {
@@ -382,20 +405,16 @@ class FMThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final fallback = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            FMColors.ocean.withValues(alpha: 0.18),
-            FMColors.navy.withValues(alpha: 0.18),
-          ],
-        ),
-      ),
-      child: Icon(
-        Icons.videocam,
-        size: 30,
-        color: c.accent.withValues(alpha: 0.5),
-      ),
+    final fallback = ColoredBox(
+      color: c.border,
+      // 재생 아이콘과 겹치지 않게 한다
+      child: showsPlayIcon
+          ? null
+          : Icon(
+              Icons.videocam,
+              size: 30,
+              color: c.accent.withValues(alpha: 0.5),
+            ),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(FMRadius.md),
@@ -410,8 +429,7 @@ class FMThumbnail extends StatelessWidget {
                   : CachedNetworkImage(
                       imageUrl: url,
                       fit: BoxFit.cover,
-                      placeholder: (_, _) =>
-                          ColoredBox(color: c.secondaryBackground),
+                      placeholder: (_, _) => ColoredBox(color: c.border),
                       errorWidget: (_, _, _) => fallback,
                     )
             else
@@ -522,7 +540,7 @@ class FMErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, title, tint) = switch (error) {
-      NetworkError() => (Icons.wifi_off, '네트워크 오류', FMColors.warning),
+      NetworkError() => (Icons.wifi_off, '네트워크 오류', context.colors.attention),
       BusinessError() => (Icons.warning, '요청 실패', context.colors.destructive),
       UnexpectedError() => (
         Icons.error,
@@ -820,9 +838,9 @@ void showToast(
   ToastType type = ToastType.info,
 }) {
   final (icon, color) = switch (type) {
-    .success => (Icons.check_circle, FMColors.success),
-    .error => (Icons.cancel, const Color(0xFFFF6B78)),
-    .info => (Icons.info, FMColors.sky),
+    .success => (Icons.check_circle, FMColors.dark.success),
+    .error => (Icons.cancel, FMColors.dark.destructive),
+    .info => (Icons.info, Colors.white),
   };
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -909,7 +927,7 @@ class FMSectionHeader extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: FMTypography.headline.copyWith(
+              style: FMTypography.title.copyWith(
                 color: context.colors.brandTitle,
               ),
             ),
@@ -988,15 +1006,7 @@ class FMIntroHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: FMSpacing.sm),
       child: Row(
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              gradient: FMColors.brandGradient,
-              borderRadius: BorderRadius.circular(FMRadius.lg),
-            ),
-            child: Icon(icon, size: 28, color: Colors.white),
-          ),
+          FMGlyph(icon, size: 56),
           const SizedBox(width: FMSpacing.md),
           Expanded(
             child: Column(
@@ -1019,7 +1029,7 @@ class FMIntroHeader extends StatelessWidget {
   );
 }
 
-/// 단계 번호가 붙은 폼 카드
+/// 단계 번호가 붙은 폼 묶음. 입력칸이 회색 면이라 묶음에는 면을 깔지 않는다.
 class FMFormCard extends StatelessWidget {
   const FMFormCard({
     super.key,
@@ -1033,13 +1043,14 @@ class FMFormCard extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => FMCard(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: FMSpacing.xs),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(child: Text(title, style: FMTypography.headline)),
+            Expanded(child: Text(title, style: FMTypography.title)),
             if (step case final step?) FMTag(step),
           ],
         ),
@@ -1180,16 +1191,22 @@ class FMFeedCell extends StatelessWidget {
               children: [
                 FMProfileImage(url: null, name: authorName),
                 const SizedBox(width: FMSpacing.xs),
-                Flexible(
-                  child: Text(
-                    authorName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: FMTypography.authorName,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          authorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: FMTypography.authorName,
+                        ),
+                      ),
+                      FMVerifiedBadge(userId: authorId),
+                    ],
                   ),
                 ),
-                FMVerifiedBadge(userId: authorId),
-                const Spacer(),
+                const SizedBox(width: FMSpacing.xs),
                 Text(timeText, style: meta),
               ],
             ),
@@ -1339,14 +1356,14 @@ class FMPracticeSymbol extends StatelessWidget {
                 child: Container(
                   width: size * 0.3,
                   height: size * 0.3,
-                  decoration: const BoxDecoration(
-                    color: FMColors.coral,
+                  decoration: BoxDecoration(
+                    color: c.primaryAction,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.check,
                     size: size * 0.2,
-                    color: Colors.white,
+                    color: c.onPrimaryAction,
                   ),
                 ),
               ),

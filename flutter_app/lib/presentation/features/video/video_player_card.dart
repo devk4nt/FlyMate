@@ -130,8 +130,8 @@ class VideoSeekBar extends StatelessWidget {
                 trackHeight: 3,
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                activeTrackColor: FMColors.sky,
-                thumbColor: FMColors.sky,
+                activeTrackColor: Colors.white,
+                thumbColor: Colors.white,
                 inactiveTrackColor: Colors.white30,
               ),
               child: Slider(

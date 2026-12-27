@@ -259,7 +259,7 @@ class _VideoPageBodyState extends State<_VideoPageBody> {
       spacing: FMSpacing.xxs,
       children: [
         if (state.hasFeedbackFrom(context.currentUserId))
-          const FMTag('피드백 완료', color: FMColors.sky, icon: Icons.check),
+          const FMTag('피드백 완료', color: Colors.white, icon: Icons.check),
         Row(
           children: [
             Flexible(
