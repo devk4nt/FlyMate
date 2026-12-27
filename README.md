@@ -59,7 +59,11 @@ App
 | 빌드 | Tuist (mise 버전 고정), SPM |
 | CI/CD | GitHub Actions, Fastlane |
 
-## 빌드
+## Flutter 버전 (iOS·Android)
+
+`flutter_app/`에 iOS·Android 공용 앱이 있습니다. 실행 방법은 [flutter_app/README.md](flutter_app/README.md)를 참고하세요.
+
+## 빌드 (기존 iOS 앱)
 
 ```bash
 mise install      # tuist 설치

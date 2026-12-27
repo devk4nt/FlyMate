@@ -8,6 +8,9 @@
 - **모듈**: Tuist 프레임워크 타겟 4개 (Core, Domain, Data, Presentation) — `Project.swift`에서 정의, 소스는 `Packages/{모듈}/Sources/{모듈}/`
 - **핵심 정책**: 피드백 요청 영상은 최대 3분(180초). 스터디 개설 3개 / 총 참여 5개 / 멤버 8명 고정 한도 (플랜 개념 없음)
 
+> **Flutter 전환 중**: iOS·Android 공용 앱을 `flutter_app/`(Flutter + Bloc)에 만들고 있다. 새 기능은 Flutter에 작성한다.
+> 구조·실행·호환 규칙은 `flutter_app/README.md` 참조. 아래 내용은 기존 Swift 앱(기능 동등성 확인 후 제거 예정)의 컨벤션이다.
+
 ---
 
 ## 1. 패키지 구조 및 의존성
