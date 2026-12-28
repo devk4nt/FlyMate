@@ -2,16 +2,19 @@ import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Feedback;
 import 'package:video_player/video_player.dart';
 
 import '../../../core/extensions.dart';
 import '../../../core/video_cache.dart';
+import '../../../domain/entities/feedback.dart';
 import '../../../domain/entities/video.dart';
 import '../../../domain/repositories/repositories.dart';
 import '../../app/session_cubit.dart';
 import '../../design_system/design_system.dart';
 import '../../services/analytics.dart';
+import 'feedback_cues.dart';
+import 'feedback_review_bar.dart';
 import 'feedback_sheet.dart';
 import 'video_detail_bloc.dart';
 import 'video_feed_bloc.dart';
@@ -68,6 +71,10 @@ class _VideoPageBodyState extends State<_VideoPageBody> {
     cache: context.read<VideoCache>(),
     fallbackDuration: _bloc.state.video.duration,
   );
+  late final _cues = FeedbackCues(_session);
+
+  /// 피드백 시트가 화면에서 차지하는 높이. 닫혀 있으면 0
+  final _sheetHeight = ValueNotifier<double>(0);
 
   @override
   void initState() {
@@ -91,14 +98,24 @@ class _VideoPageBodyState extends State<_VideoPageBody> {
 
   @override
   void dispose() {
+    _cues.dispose();
     _session.dispose();
+    _sheetHeight.dispose();
     super.dispose();
   }
 
-  Future<void> _openFeedback() async {
+  Future<void> _openFeedback([Feedback? feedback]) async {
     if (!mounted) return;
     _session.pause();
-    await showFeedbackSheet(context, bloc: _bloc, session: _session);
+    if (feedback != null) _bloc.add(FeedbackFocused(feedback));
+    await showFeedbackSheet(
+      context,
+      bloc: _bloc,
+      session: _session,
+      cues: _cues,
+      height: _sheetHeight,
+    );
+    if (mounted) _sheetHeight.value = 0;
   }
 
   @override
@@ -107,7 +124,16 @@ class _VideoPageBodyState extends State<_VideoPageBody> {
       BlocListener<VideoDetailBloc, VideoDetailState>(
         listenWhen: (previous, current) =>
             !identical(previous.seekRequest, current.seekRequest),
-        listener: (_, state) => _session.seekTo(state.seekRequest!.position),
+        listener: (_, state) {
+          if (widget.isActive) _cues.jumpTo(state.seekRequest!.feedback);
+        },
+      ),
+      BlocListener<VideoDetailBloc, VideoDetailState>(
+        listenWhen: (previous, current) =>
+            previous.feedbacks != current.feedbacks,
+        listener: (_, state) => _cues.feedbacks = _bloc.isUploader
+            ? state.received
+            : state.feedbacks.valueOrNull ?? const [],
       ),
       BlocListener<VideoDetailBloc, VideoDetailState>(
         listenWhen: (previous, current) =>
@@ -141,51 +167,113 @@ class _VideoPageBodyState extends State<_VideoPageBody> {
           fit: StackFit.expand,
           children: [
             _backdrop(state.video),
-            _player(),
-            const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.center,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black87],
-                  ),
-                ),
+            ValueListenableBuilder(
+              valueListenable: _sheetHeight,
+              builder: (context, height, child) => AnimatedPadding(
+                duration: _motion(context),
+                curve: Curves.easeOut,
+                padding: _playerPadding(context, height),
+                child: child,
               ),
+              child: _player(),
             ),
-            SafeArea(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    FMSpacing.md,
-                    0,
-                    FMSpacing.xs,
-                    0,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(child: _info(context, state)),
-                          _actionRail(context, state),
-                        ],
-                      ),
-                      ListenableBuilder(
-                        listenable: _session,
-                        builder: (_, _) => VideoSeekBar(session: _session),
-                      ),
-                    ],
-                  ),
+            ValueListenableBuilder(
+              valueListenable: _sheetHeight,
+              builder: (context, height, child) => IgnorePointer(
+                ignoring: height > 0,
+                child: AnimatedOpacity(
+                  duration: _motion(context),
+                  opacity: height > 0 ? 0 : 1,
+                  child: child,
                 ),
               ),
+              child: _overlay(context, state),
             ),
           ],
         ),
       ),
     ),
+  );
+
+  static Duration _motion(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 200);
+
+  /// 시트가 열려 있는 동안 영상을 시트 위 남은 자리로 옮긴다.
+  static EdgeInsets _playerPadding(BuildContext context, double sheetHeight) {
+    if (sheetHeight == 0) return EdgeInsets.zero;
+    // Scaffold가 앱바 몫을 더하거나 빼기 전의 노치 높이
+    final top = MediaQueryData.fromView(View.of(context)).viewPadding.top;
+    final available = MediaQuery.sizeOf(context).height - top;
+    // 시트를 끝까지 올려도 영상이 사라지지 않게 최소 높이를 남긴다
+    return EdgeInsets.only(
+      top: top,
+      bottom: sheetHeight.clamp(0, available * 0.8),
+    );
+  }
+
+  Widget _overlay(BuildContext context, VideoDetailState state) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.center,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Colors.black87],
+            ),
+          ),
+        ),
+      ),
+      SafeArea(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FMSpacing.md,
+              0,
+              FMSpacing.xs,
+              0,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(child: _info(context, state)),
+                    _actionRail(context, state),
+                  ],
+                ),
+                if (_bloc.isUploader && state.received.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: FMSpacing.xs,
+                      right: FMSpacing.xs,
+                    ),
+                    child: FeedbackReviewBar(
+                      cues: _cues,
+                      state: state,
+                      onOpen: _openFeedback,
+                      onAcknowledge: (feedback) =>
+                          _bloc.add(AcknowledgementToggled(feedback)),
+                    ),
+                  ),
+                ListenableBuilder(
+                  listenable: _session,
+                  builder: (_, _) => VideoSeekBar(
+                    session: _session,
+                    feedbacks: state.feedbacks.valueOrNull ?? const [],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 
   Widget _backdrop(Video video) {
@@ -239,10 +327,16 @@ class _VideoPageBodyState extends State<_VideoPageBody> {
               else
                 const CircularProgressIndicator(color: Colors.white),
               if (controller != null && !_session.isPlaying)
-                Icon(
-                  Icons.play_arrow,
-                  size: 72,
-                  color: Colors.white.withValues(alpha: 0.85),
+                // 시트가 열려 있으면 시트의 재생 버튼을 쓴다
+                ValueListenableBuilder(
+                  valueListenable: _sheetHeight,
+                  builder: (_, height, child) =>
+                      Visibility(visible: height == 0, child: child!),
+                  child: Icon(
+                    Icons.play_arrow,
+                    size: 72,
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
                 ),
             ],
           ),
@@ -283,14 +377,16 @@ class _VideoPageBodyState extends State<_VideoPageBody> {
           overflow: TextOverflow.ellipsis,
           style: FMTypography.headline.copyWith(color: Colors.white),
         ),
-        for (final note in [video.focusPoints, video.feedbackRequest])
-          if (note?.nonBlankOrNull case final text?)
-            Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: body,
-            ),
+        // 부탁한 내용은 봐 줄 사람에게만 필요하다. 내 영상에서는 받은 피드백에 자리를 내준다
+        if (!_bloc.isUploader)
+          for (final note in [video.focusPoints, video.feedbackRequest])
+            if (note?.nonBlankOrNull case final text?)
+              Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: body,
+              ),
       ],
     );
   }

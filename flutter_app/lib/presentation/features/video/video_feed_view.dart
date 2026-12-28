@@ -57,6 +57,8 @@ class VideoFeedPage extends StatelessWidget {
         child: Scaffold(
           backgroundColor: Colors.black,
           extendBodyBehindAppBar: true,
+          // 키보드는 피드백 시트가 피한다. 뒤의 영상까지 줄어들지 않게 한다
+          resizeToAvoidBottomInset: false,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,

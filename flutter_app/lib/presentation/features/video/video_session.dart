@@ -79,7 +79,7 @@ class VideoSession extends ChangeNotifier with WidgetsBindingObserver {
       // 끝나면 처음으로 되돌려 다시 탭했을 때 바로 재생되게 한다
       _shouldPlay = false;
       _keepAwake(false);
-      unawaited(_controller?.seekTo(Duration.zero));
+      return seekTo(Duration.zero);
     }
     notifyListeners();
   }
@@ -104,13 +104,23 @@ class VideoSession extends ChangeNotifier with WidgetsBindingObserver {
 
   void togglePlay() => _shouldPlay ? pause() : play();
 
+  /// 이동이 끝나기 전에는 이전 위치 대신 [target]을 현재 위치로 알린다.
   void seekTo(Duration target) {
+    _pendingSeek = target;
     if (_controller case final controller?) {
-      unawaited(controller.seekTo(target));
-    } else {
-      _pendingSeek = target;
+      unawaited(
+        controller.seekTo(target).whenComplete(() {
+          // 그 사이 다른 곳으로 옮겼으면 마지막 이동이 끝나기를 기다린다
+          if (_pendingSeek == target) _pendingSeek = null;
+        }),
+      );
     }
     notifyListeners();
+  }
+
+  void playFrom(Duration target) {
+    seekTo(target);
+    play();
   }
 
   void toggleMute() {
