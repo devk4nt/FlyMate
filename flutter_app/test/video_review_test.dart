@@ -235,6 +235,23 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('맨 위에서 당기면 새로 올라온 영상을 보여준다', (tester) async {
+      await open(tester);
+      when(
+        () => app.videos.fetchFeedVideos(any(), cursor: any(named: 'cursor')),
+      ).thenAnswer(
+        (_) async => [
+          makeVideo(id: 'video-2', uploaderId: meId, title: '새 영상'),
+          makeVideo(uploaderId: meId),
+        ],
+      );
+      await tester.drag(find.byType(PageView), const Offset(0, 500));
+      await settle(tester, 1500);
+      expect(find.text('새 영상'), findsOneWidget);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      await close(tester);
+    });
+
     testWidgets('미확인만 모아 본다', (tester) async {
       await open(tester);
       await tester.tap(find.byIcon(Icons.chat_bubble));

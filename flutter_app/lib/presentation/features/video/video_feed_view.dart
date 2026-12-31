@@ -76,10 +76,20 @@ class VideoFeedPage extends StatelessWidget {
                     const VideoFeedRefreshed(),
                   ),
                 ),
-                Loaded() when state.pages.isEmpty => _empty,
-                Loaded() => _FeedPager(
-                  initialIndex: state.currentIndex,
-                  focusedFeedbackId: focusedFeedbackId,
+                Loaded() => Builder(
+                  builder: (context) => RefreshIndicator(
+                    // 투명한 앱바 아래에서 나타나게 한다
+                    edgeOffset: MediaQuery.paddingOf(context).top,
+                    onRefresh: () => context.read<VideoFeedBloc>().refresh(
+                      VideoFeedRefreshed.new,
+                    ),
+                    child: state.pages.isEmpty
+                        ? FMScrollableFill(child: _empty)
+                        : _FeedPager(
+                            initialIndex: state.currentIndex,
+                            focusedFeedbackId: focusedFeedbackId,
+                          ),
+                  ),
                 ),
                 _ => const Center(
                   child: CircularProgressIndicator(color: Colors.white),
@@ -92,20 +102,18 @@ class VideoFeedPage extends StatelessWidget {
     ),
   );
 
-  Widget get _empty => Center(
-    child: switch (scope) {
-      PendingFeed() => const FMEmptyState(
-        icon: Icons.check_circle_outline,
-        title: '모든 피드백을 완료했어요',
-        description: '스터디원이 새 영상을 올리면 여기에 표시됩니다',
-      ),
-      StudyFeed() => const FMEmptyState(
-        icon: Icons.videocam_outlined,
-        title: '아직 영상이 없습니다',
-        description: '스터디에 첫 영상을 올리고 피드백을 받아보세요',
-      ),
-    },
-  );
+  Widget get _empty => switch (scope) {
+    PendingFeed() => const FMEmptyState(
+      icon: Icons.check_circle_outline,
+      title: '모든 피드백을 완료했어요',
+      description: '스터디원이 새 영상을 올리면 여기에 표시됩니다',
+    ),
+    StudyFeed() => const FMEmptyState(
+      icon: Icons.videocam_outlined,
+      title: '아직 영상이 없습니다',
+      description: '스터디에 첫 영상을 올리고 피드백을 받아보세요',
+    ),
+  };
 }
 
 class _FeedPager extends StatefulWidget {
@@ -158,6 +166,8 @@ class _FeedPagerState extends State<_FeedPager> {
         builder: (context, state) => PageView.builder(
           controller: _controller,
           scrollDirection: Axis.vertical,
+          // 영상이 한 편뿐이어도 당겨서 새로고침할 수 있게 한다
+          physics: const AlwaysScrollableScrollPhysics(),
           itemCount: state.pages.length,
           onPageChanged: (index) {
             context.read<VideoFeedBloc>().add(FeedPageChanged(index));

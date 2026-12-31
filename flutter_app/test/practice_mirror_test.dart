@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flymate/core/app_constants.dart';
 import 'package:flymate/presentation/features/practice_mirror/practice_mirror_bloc.dart';
@@ -9,6 +12,8 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'support/mocks.dart';
+
+class _MockPlugin extends Mock implements FlutterLocalNotificationsPlugin {}
 
 void main() {
   late FakePreferences preferences;
@@ -156,5 +161,23 @@ void main() {
       LocalNotifications.smileReminderTimes(noon, 20 * 60 + 30),
       hasLength(7),
     );
+  });
+
+  testWidgets('미소 알림을 끄면 iOS 1.x가 예약한 알림도 지운다', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.flymate.app/legacy_smile_reminders'),
+      (call) async {
+        calls.add(call.method);
+        return null;
+      },
+    );
+    final plugin = _MockPlugin();
+    when(() => plugin.cancel(id: any(named: 'id'))).thenAnswer((_) async {});
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await LocalNotifications(plugin).cancelSmileReminders();
+    debugDefaultTargetPlatformOverride = null;
+    expect(calls, ['cancel']);
+    verify(() => plugin.cancel(id: any(named: 'id'))).called(7);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flymate/main.dart' as app;
@@ -21,6 +22,10 @@ void main() {
     const protection = MethodChannel('com.flymate.app/screen_protection');
     await protection.invokeMethod<void>('setSecure', true);
     await protection.invokeMethod<void>('setSecure', false);
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      const reminders = MethodChannel('com.flymate.app/legacy_smile_reminders');
+      await reminders.invokeMethod<void>('cancel');
+    }
     expect(tester.takeException(), null);
   });
 }

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:async/async.dart' show StreamGroup;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -128,6 +129,9 @@ class LocalNotifications {
   );
 
   static const _smileIds = [0, 1, 2, 3, 4, 5, 6];
+  static const _legacySmileReminders = MethodChannel(
+    'com.flymate.app/legacy_smile_reminders',
+  );
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
@@ -266,6 +270,10 @@ class LocalNotifications {
   Future<void> cancelSmileReminders() async {
     for (final id in _smileIds) {
       await _plugin.cancel(id: id);
+    }
+    // iOS 1.x가 예약한 알림은 ID 형식이 달라 플러그인으로 지울 수 없다
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await _legacySmileReminders.invokeMethod<void>('cancel');
     }
   }
 }

@@ -54,12 +54,16 @@ Study makeStudy({
   noticeUpdatedAt: now,
 );
 
-Video makeVideo({String id = 'video-1', String uploaderId = otherId}) => Video(
+Video makeVideo({
+  String id = 'video-1',
+  String uploaderId = otherId,
+  String title = '지원 동기 답변 연습',
+}) => Video(
   id: id,
   studyId: studyId,
   uploaderId: uploaderId,
   uploaderName: '박서준',
-  title: '지원 동기 답변 연습',
+  title: title,
   videoUrl: Uri.parse('https://example.com/$id.mp4'),
   duration: const Duration(seconds: 83),
   feedbackCount: 2,
