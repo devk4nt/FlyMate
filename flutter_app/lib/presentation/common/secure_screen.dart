@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design_system/design_system.dart';
 
 /// 화면 캡처 보호. Android는 FLAG_SECURE로 캡처·녹화를 막고,
-/// iOS는 녹화가 감지되면 [SecureScreen]이 영상을 가린다.
+/// iOS는 스크린샷에서 화면을 빼고, 녹화가 감지되면 [SecureScreen]이 영상을 가린다.
 class ScreenProtection {
   ScreenProtection._() {
     _channel.setMethodCallHandler((call) async {

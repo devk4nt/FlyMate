@@ -171,16 +171,19 @@ class VideoFeedBloc extends Bloc<VideoFeedEvent, VideoFeedState> {
   };
 
   Future<void> _load(Emitter<VideoFeedState> emit) async {
-    final previousId = state.pages.elementAtOrNull(state.currentIndex)?.id;
+    final isFirstLoad = state.pages.isEmpty;
+    // 맨 위에서 새로고침하면 새로 올라온 영상을 보여주고, 아니면 보던 영상을 유지한다
+    final target = isFirstLoad
+        ? _initialVideoId
+        : state.currentIndex > 0
+        ? state.pages.elementAtOrNull(state.currentIndex)?.id
+        : null;
     if (state.loading is! Loaded<void>) {
       emit(state.copyWith(loading: const Loading()));
     }
     try {
       var videos = await _fetch();
-      final target = previousId ?? _initialVideoId;
-      if (previousId == null &&
-          target != null &&
-          !videos.any((v) => v.id == target)) {
+      if (isFirstLoad && target != null && !videos.any((v) => v.id == target)) {
         // 알림으로 연 오래된 영상은 첫 페이지에 없을 수 있다
         videos = [await _videos.fetchVideo(target), ...videos];
       }

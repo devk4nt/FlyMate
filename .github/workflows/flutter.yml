@@ -73,6 +73,14 @@ jobs:
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
           flutter test integration_test -d "$device" --dart-define-from-file=config/ci.json
+          echo "SIMULATOR=$device" >> "$GITHUB_ENV"
+      # 스크린샷·AirPlay 차단처럼 Dart에서 확인할 수 없는 네이티브 동작.
+      # 통합 테스트가 남긴 임시 진입점 대신 앱의 진입점으로 빌드한다
+      - name: Native unit test (iOS Simulator)
+        run: >
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner
+          -destination "id=$SIMULATOR" -clonedSourcePackagesDirPath build/ios/SourcePackages
+          -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO FLUTTER_TARGET=lib/main.dart
       # 시뮬레이터가 아닌 실기기용 릴리스 컴파일
       - run: flutter build ios --release --no-codesign --dart-define-from-file=config/ci.json
       - name: Print build settings on failure

@@ -67,3 +67,4 @@ dart analyze . && flutter test
 - 스토리지 경로는 **대문자 UUID** (`StoragePaths`). Swift 앱의 규칙이며 스토리지 키는 대소문자를 구분한다.
 - iOS 1.x의 로그인 세션은 키체인에서 읽어 이어간다 (`legacy_session.dart`, `AppDelegate.swift`).
 - 초대 링크의 `?code=`를 OAuth 콜백으로 오인하지 않도록 `detectSessionInUri`를 끈다.
+- iOS 1.x가 예약한 미소 알림(`smile-reminder-0~6`)은 플러그인으로 지울 수 없어 `AppDelegate.swift`에서 지운다.
